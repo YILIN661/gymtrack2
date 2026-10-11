@@ -1,17 +1,4 @@
--- =====================================================================
--- Gym Tracker  |  database/001_initial.sql  |  Version 1
--- Engine: MySQL / MariaDB (XAMPP)   Charset: utf8mb4
---
--- Decisions built into this schema:
---   * Manager creates member accounts; members only log in
---   * Phone number is the unique login, email is optional
---   * No plans/payments yet: renewal updates users.expiry_date
---   * Button check-in/out now; QR/GPS columns kept (nullable) for later
---   * Workout log = one row per weight + reps entry
---   * Membership status, PR, and totals are QUERIES, not stored columns
---   * Later additions go in 002_*.sql, 003_*.sql (never edit this file
---     after teammates have data)
--- =====================================================================
+
 
 CREATE DATABASE IF NOT EXISTS gym_tracker
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
