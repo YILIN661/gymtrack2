@@ -6,11 +6,12 @@ Small gyms track memberships in notebooks and can't tell which memberships have 
 
 **Members**
 - ADRIAN ROJ VALLO
-- ULRICHGAYASO
+- ULRICH GAYASO
 - JOHN GABRIEL PAMPO
 - JOSE CHANCELON ABAYA
 - RAINER SEITH COPPUZ
 - RONIEL STEWARD BOD-OY
+- JAMES MATTHEW ANDRES
 
 
 **Objectives** - This activity should enable you to:
