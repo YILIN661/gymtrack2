@@ -382,3 +382,143 @@ p {
         width: 100%;
     }
 }
+.coaches {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 80px;
+}
+
+.photo-pair {
+    display: flex;
+    gap: 20px;
+}
+
+.photo-pair .photo {
+    width: 200px;
+    height: 350px;
+    border-radius: 20px;
+}
+
+.photo-pair .photo + .photo {
+    width: 350px;
+}
+
+.coach-text {
+    max-width: 602px;
+}
+
+.coach-text h2 {
+    margin-bottom: 24px;
+}
+
+.coach-text p:not(.eyebrow) {
+    margin-bottom: 48px;
+    font-size: 20px;
+}
+
+.toggle {
+    display: flex;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid var(--n300);
+    border-radius: 16px;
+    box-shadow: 0 8px 12px rgba(58, 53, 65, 0.2);
+}
+
+.toggle button {
+    padding: 8px 20px;
+    background: none;
+    color: var(--n900);
+    border: none;
+    border-radius: 12px;
+    font: 600 17px var(--font);
+    cursor: pointer;
+}
+
+.toggle button.on {
+    background-color: var(--n1000);
+    color: var(--white);
+}
+
+.plans {
+    max-width: 1332px;
+    margin: 0 auto;
+    display: flex;
+    gap: 48px;
+}
+
+.plan {
+    flex: 1;
+    min-height: 514px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 28px 20px 20px 34px;
+    background-color: var(--white);
+    border: 1px solid var(--n200);
+    border-radius: 16px;
+    box-shadow: 0 8px 12px rgba(58, 53, 65, 0.2);
+}
+
+.plan.dark {
+    background-color: var(--n1000);
+    border-color: var(--black);
+}
+
+.price {
+    margin-bottom: 16px;
+    color: var(--n900);
+    font-size: 40px;
+    font-weight: 700;
+}
+
+.price small {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.plan ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    color: var(--n700);
+}
+
+.plan li::before {
+    content: "✓";
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin-right: 12px;
+    background-color: var(--n700);
+    color: var(--white);
+    border-radius: 50%;
+    font-size: 11px;
+}
+
+.plan.dark .price,
+.plan.dark .plan-name,
+.plan.dark ul {
+    color: var(--white);
+}
+
+.plan.dark .plan-desc {
+    color: var(--n400);
+}
+
+.plan.dark .plan-btn {
+    background-color: var(--white);
+    color: var(--n1000);
+}
+
+@media (max-width: 900px) {
+    .coaches,
+    .plans {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 32px;
+    }
+}
