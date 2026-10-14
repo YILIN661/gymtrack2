@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GymTrack</title>
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/part1-top.css">
+    <link rel="stylesheet" href="css/part2-middle.css">
+    <link rel="stylesheet" href="css/part3-bottom.css">
+</head>
+<body>
+    <!-- PART 1 START: nav, hero, stats, why choose us -->
+    <header class="nav">
+        <a class="logo" href="#home"><span class="logo-mark">G</span>GYMTRACK</a>
+        <nav class="nav-links">
+            <a class="active" href="#home">Home</a>
+            <a href="#why">Workout</a>
+            <a href="#pricing">Members</a>
+        </nav>
+        <a class="btn btn-outline" href="#pricing">Join Now</a>
+    </header>
+
+    <section class="hero" id="home">
+        <div class="hero-content">
+            <h1>Live Your Best <span class="red">Life</span></h1>
+            <p>At GymTrack, we believe that fitness is not just a destination; it's a journey towards a healthier you.</p>
+            <a class="btn btn-white" href="#pricing">Get Started</a>
+        </div>
+    </section>
+
+    <section class="stats" id="stats"></section>
+
+    <section class="section" id="why">
+        <div class="section-head center">
+            <h2>Why Choose <span class="red">Us</span></h2>
+            <p>Exercise is defined as any physical activity that makes your muscles work and requires your body to burn calories.</p>
+        </div>
+        <div class="why-grid">
+            <div class="benefits" id="benefits"></div>
+            <div class="photo-grid">
+                <div class="photo tall"></div>
+                <div class="photo"></div>
+                <div class="photo"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PART 1 END -->
+
+    <!-- PART 2 START: coaches, pricing -->
+    <section class="section coaches" id="coaches">
+        <div class="photo-pair">
+            <div class="photo"></div>
+            <div class="photo"></div>
+        </div>
+        <div class="coach-text">
+            <p class="eyebrow">Are you looking for a Mentor?</p>
+            <h2>Coaches</h2>
+            <p>Stronger version of yourself. We are dedicated to empowering you on this transformative journey with our state-of-the-art facilities, regardless of your fitness level or goals.</p>
+            <a class="btn btn-dark" href="#coaches">Explore More</a>
+        </div>
+    </section>
+
+    <section class="section" id="pricing">
+        <div class="row-head">
+            <div>
+                <p class="eyebrow">Membership Pricing Plan</p>
+                <h2 class="upper">Join Today</h2>
+            </div>
+            <div class="toggle" id="billing-toggle"></div>
+        </div>
+        <div class="plans" id="plans"></div>
+    </section>
+
+    <!-- PART 2 END -->
+
+    <!-- PART 3 START: reviews, footer -->
+    <section class="section" id="reviews">
+        <div class="row-head">
+            <div>
+                <p class="eyebrow">Reviews</p>
+                <h2 class="upper">Your Opinions</h2>
+            </div>
+            <button class="btn btn-dark" id="add-review">+ Your Opinions</button>
+        </div>
+        <div class="review-area">
+            <div class="review-track" id="review-track"></div>
+            <div class="arrows">
+                <button class="arrow" id="prev" aria-label="Previous review">&larr;</button>
+                <button class="arrow" id="next" aria-label="Next review">&rarr;</button>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="call">
+            <p>Call Us Now</p>
+            <strong>+94 77 788 1537</strong>
+        </div>
+        <div class="footer-links">
+            <div>
+                <b>GymTrack</b>
+                <span>chamithfitness@gmail.com</span>
+            </div>
+            <div>
+                <b>Quick Links</b>
+                <a href="#home">Home</a>
+                <a href="#why">About Us</a>
+                <a href="#pricing">Services</a>
+                <a href="#reviews">Contact</a>
+            </div>
+            <div>
+                <b>Branches</b>
+                <span>Galle</span>
+                <span>Kurunduwaththa</span>
+                <span>Kottawa</span>
+                <span>Mathara</span>
+            </div>
+        </div>
+        <p class="copy">&copy; 2026 GymTrack. All rights reserved.</p>
+    </footer>
+
+    <!-- PART 3 END -->
+
+    <script src="js/dom.js"></script>
+    <script src="js/part1-top.js"></script>
+    <script src="js/part2-middle.js"></script>
+    <script src="js/part3-bottom.js"></script>
+</body>
+</html>
