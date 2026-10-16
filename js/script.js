@@ -1,9 +1,8 @@
 "use strict";
 
-// Shared by every part: the el() helper and sample text.
 const LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.";
 
-// DOM helper: el("div", {class: "x", onclick: fn}, child, "text")
+
 function el(tag, props = {}, ...kids) {
     const node = document.createElement(tag);
     for (const [key, value] of Object.entries(props)) {
@@ -15,9 +14,7 @@ function el(tag, props = {}, ...kids) {
     return node;
 }
 
-"use strict";
-
-// Part 1: stats bar and Why Choose Us.
+// Part 1: Stats bar and Why Choose Us
 const stats = [
     ["Years of Service", "5+"],
     ["Certified Trainers", "10+"],
@@ -43,11 +40,7 @@ function renderBenefits() {
             el("div", {}, el("h3", {}, title), el("p", {}, text)))));
 }
 
-renderStats();
-renderBenefits();
-"use strict";
-
-// Part 2: pricing plans and the Monthly/Yearly toggle.
+// Part 2: Pricing plans and the Monthly/Yearly toggle
 const plans = [
     { name: "Beginner Plan", monthly: 1000, features: 4, dark: false },
     { name: "Premium Plan", monthly: 3000, features: 5, dark: true },
@@ -56,7 +49,6 @@ const plans = [
 
 let billing = "Monthly";
 
-// Yearly price is an assumption: 10 months for the price of 12.
 function renderPlans() {
     const yearly = billing === "Yearly";
     document.getElementById("plans").replaceChildren(...plans.map(plan => {
@@ -80,11 +72,7 @@ function renderToggle() {
         }, name)));
 }
 
-renderToggle();
-renderPlans();
-"use strict";
-
-// Part 3: reviews and the review carousel.
+// Part 3: Reviews and the review carousel
 const reviews = [
     ["Sadun Dilshan", 5],
     ["Chamith Kavinda", 5],
@@ -106,5 +94,10 @@ function setupCarousel() {
     document.getElementById("next").addEventListener("click", () => track.scrollBy({ left: step(), behavior: "smooth" }));
 }
 
+// Initialize all components
+renderStats();
+renderBenefits();
+renderToggle();
+renderPlans();
 renderReviews();
 setupCarousel();
