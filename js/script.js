@@ -2,7 +2,6 @@
 
 const LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.";
 
-
 function el(tag, props = {}, ...kids) {
     const node = document.createElement(tag);
     for (const [key, value] of Object.entries(props)) {
@@ -94,7 +93,6 @@ function setupCarousel() {
     document.getElementById("next").addEventListener("click", () => track.scrollBy({ left: step(), behavior: "smooth" }));
 }
 
-// Initialize all components
 renderStats();
 renderBenefits();
 renderToggle();
