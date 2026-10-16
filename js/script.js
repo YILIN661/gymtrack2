@@ -14,12 +14,6 @@ function el(tag, props = {}, ...kids) {
 }
 
 // Part 1: Stats bar and Why Choose Us
-const stats = [
-    ["Years of Service", "5+"],
-    ["Certified Trainers", "10+"],
-    ["Happy Members", "786+"],
-    ["Customer Satisfaction", "95%"]
-];
 
 const benefits = [
     ["Improved Physical Health", "Regular exercise can lead to enhanced cardiovascular health, stronger muscles and bones, improved flexibility, and increased endurance."],
