@@ -56,6 +56,12 @@
     function nameKey(name) {
         return normName(name).toLowerCase();
     }
+
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+    function todayStr() {
+        var d = new Date();
+        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    }
 })();
 
 
