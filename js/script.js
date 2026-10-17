@@ -69,6 +69,10 @@
         var d = new Date(p[0], p[1] - 1, p[2]);
         return d.getFullYear() === p[0] && d.getMonth() === p[1] - 1 && d.getDate() === p[2];
     }
+
+    function toKg(weight, unit) {
+        return unit === 'lb' ? weight / LB_PER_KG : weight;
+    }
 })();
 
 
