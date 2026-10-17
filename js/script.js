@@ -78,6 +78,10 @@
         var f = Math.pow(10, dp);
         return Math.round(n * f) / f;
     }
+
+    function fail(message) {
+        return { ok: false, error: message };
+    }
 })();
 
 
