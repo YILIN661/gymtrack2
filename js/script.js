@@ -1,4 +1,37 @@
+(function () {
+    'use strict';
+
+    var MUSCLE_GROUPS = ['chest', 'back', 'legs', 'shoulders', 'arms', 'core'];
+    var UNITS = ['kg', 'lb'];
+    var LB_PER_KG = 2.20462262185;
+    var SORTS = {
+        newest: 'Newest first',
+        oldest: 'Oldest first',
+        heaviest: 'Heaviest first',
+        az: 'Exercise A-Z'
+    };
+
+
+
+  
+})();
+
+
+
+
+
+
+
+
+
+
+
+
+/** 
 "use strict";
+
+
+
 
 const LOREM = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.";
 
@@ -87,3 +120,4 @@ renderToggle();
 renderPlans();
 renderReviews();
 setupCarousel();
+*/
