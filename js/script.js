@@ -27,6 +27,15 @@
         member: 'gymtrack.memberId'
     };
 
+    var memoryStore = {};
+    function read(key, fallback) {
+        try {
+            var raw = localStorage.getItem(key);
+            return raw === null ? fallback : JSON.parse(raw);
+        } catch (e) {
+            return key in memoryStore ? JSON.parse(memoryStore[key]) : fallback;
+        }
+    }
 
 
   
