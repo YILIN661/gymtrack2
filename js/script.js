@@ -62,6 +62,13 @@
         var d = new Date();
         return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
     }
+
+    function isValidDate(s) {
+        if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+        var p = s.split('-').map(Number);
+        var d = new Date(p[0], p[1] - 1, p[2]);
+        return d.getFullYear() === p[0] && d.getMonth() === p[1] - 1 && d.getDate() === p[2];
+    }
 })();
 
 
