@@ -73,6 +73,11 @@
     function toKg(weight, unit) {
         return unit === 'lb' ? weight / LB_PER_KG : weight;
     }
+
+    function round(n, dp) {
+        var f = Math.pow(10, dp);
+        return Math.round(n * f) / f;
+    }
 })();
 
 
