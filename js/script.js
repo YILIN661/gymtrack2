@@ -41,10 +41,13 @@
         var raw = JSON.stringify(value);
         memoryStore[key] = raw;
         try { localStorage.setItem(key, raw); } catch (e) {
-            
+
         }
     }
 
+    function uid(prefix) {
+        return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
   
 })();
 
