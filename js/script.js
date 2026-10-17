@@ -20,6 +20,13 @@
         ['Plank', 'core'], ['Cable Crunch', 'core']
     ];
 
+    var KEYS = {
+        exercises: 'gymtrack.exercises',
+        logs: 'gymtrack.logs',
+        checkins: 'gymtrack.checkins',
+        member: 'gymtrack.memberId'
+    };
+
 
 
   
