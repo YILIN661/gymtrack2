@@ -372,6 +372,7 @@ p {
 }
 
 .coach-text {
+    order: -1;
     max-width: 602px;
 }
 
