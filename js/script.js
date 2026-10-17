@@ -37,6 +37,13 @@
         }
     }
 
+    function write(key, value) {
+        var raw = JSON.stringify(value);
+        memoryStore[key] = raw;
+        try { localStorage.setItem(key, raw); } catch (e) {
+            
+        }
+    }
 
   
 })();
