@@ -82,6 +82,12 @@
     function fail(message) {
         return { ok: false, error: message };
     }
+
+    function ok(extra) {
+        var r = { ok: true };
+        for (var k in extra) r[k] = extra[k];
+        return r;
+    }
 })();
 
 
