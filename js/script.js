@@ -13,18 +13,13 @@ function el(tag, props = {}, ...kids) {
     return node;
 }
 
-// Part 1: Stats bar and Why Choose Us
+// Part 1: Why Choose Us
 
 const benefits = [
     ["Improved Physical Health", "Regular exercise can lead to enhanced cardiovascular health, stronger muscles and bones, improved flexibility, and increased endurance."],
     ["Enhanced Mental Health", "Exercise releases endorphins, often referred to as the 'feel-good' hormones, which can elevate mood and reduce feelings of stress."],
     ["Increased Energy Levels", "Regular physical activity improves blood circulation and oxygen delivery to the body, resulting in increased energy levels and reduced fatigue."]
 ];
-
-function renderStats() {
-    document.getElementById("stats").replaceChildren(...stats.map(([label, value]) =>
-        el("div", { class: "stat" }, el("span", {}, label), el("strong", {}, value))));
-}
 
 function renderBenefits() {
     document.getElementById("benefits").replaceChildren(...benefits.map(([title, text]) =>
@@ -87,7 +82,6 @@ function setupCarousel() {
     document.getElementById("next").addEventListener("click", () => track.scrollBy({ left: step(), behavior: "smooth" }));
 }
 
-renderStats();
 renderBenefits();
 renderToggle();
 renderPlans();
