@@ -11,6 +11,15 @@
         az: 'Exercise A-Z'
     };
 
+    var STARTER_EXERCISES = [
+        ['Bench Press', 'chest'], ['Incline Dumbbell Press', 'chest'], ['Push-Up', 'chest'],
+        ['Deadlift', 'back'], ['Pull-Up', 'back'], ['Barbell Row', 'back'],
+        ['Squat', 'legs'], ['Leg Press', 'legs'], ['Romanian Deadlift', 'legs'],
+        ['Overhead Press', 'shoulders'], ['Lateral Raise', 'shoulders'],
+        ['Bicep Curl', 'arms'], ['Tricep Pushdown', 'arms'],
+        ['Plank', 'core'], ['Cable Crunch', 'core']
+    ];
+
 
 
   
