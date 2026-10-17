@@ -52,6 +52,10 @@
     function normName(name) {
         return String(name == null ? '' : name).trim().replace(/\s+/g, ' ');
     }
+
+    function nameKey(name) {
+        return normName(name).toLowerCase();
+    }
 })();
 
 
