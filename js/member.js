@@ -452,8 +452,24 @@
         await Promise.all([loadHistory(), loadProgress()]);
     }
 
+    function onHistoryClick(event) {
+        const clicked = event.target.closest('button[data-action]');
+        if (!clicked) return;
+        const tr = clicked.closest('tr');
+        switch (clicked.dataset.action) {
+            case 'edit':   startEdit(tr); break;
+            case 'cancel': cancelEdit(tr); break;
+            case 'save':   saveEdit(tr); break;
+            case 'delete': deleteRow(tr, clicked); break;
+        }
+    }
 
+    function onPaginationClick(event) {
+        const clicked = event.target.closest('button[data-page]');
+        if (!clicked || clicked.disabled) return;
+        state.page = Number(clicked.dataset.page);
+        loadHistory();
+    }
 
-
-
+    
 })();
