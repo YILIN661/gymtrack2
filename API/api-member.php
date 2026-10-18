@@ -337,3 +337,21 @@ function action_delete(int $memberId): void
     }
     json_response(true, 'Workout deleted.', ['id' => $id]);
 }
+
+function action_progress(int $memberId): void
+{
+    $days = (int) run('SELECT COUNT(DISTINCT workout_date) FROM workout_logs WHERE member_id = ?', [$memberId])->fetchColumn();
+
+    $prs = array_map(fn($r) => [
+        'exercise_name' => $r['exercise_name'],
+        'weight'        => (float) $r['weight'],
+        'unit'          => $r['unit'],
+        'reps'          => (int) $r['reps'],
+        'date'          => $r['date'],
+    ], pr_rows($memberId));
+
+    json_response(true, 'Progress loaded.', [
+        'total_workouts' => $days,
+        'prs'            => $prs,
+    ]);
+}
