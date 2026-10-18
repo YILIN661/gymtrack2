@@ -82,7 +82,11 @@
             return { success: false, message: 'Unexpected reply from the server.', data: null };
         }
 
-        async function loadExercises() {
+        
+    }
+
+
+    async function loadExercises() {
         const result = await api('exercises');
         if (!result.success) {
             setLogMessage(result.message, true);
@@ -95,8 +99,33 @@
         fillMuscleSelects();
     }
 
-
+    function fillExerciseSelect() {
+        const select = $('exercise');
+        const current = select.value;
+        select.replaceChildren(new Option('Choose an exercise', ''));
+        state.exercises.forEach((e) => select.append(new Option(e.name, String(e.id))));
+        select.append(new Option('+ New exercise', 'new'));
+        if ([...select.options].some((o) => o.value === current)) select.value = current;
     }
+
+    function fillMuscleSelects() {
+        const filter = $('filter-muscle');
+        const currentFilter = filter.value;
+        filter.replaceChildren(new Option('All', ''));
+        state.muscleGroups.forEach((g) => filter.append(new Option(capitalize(g), g)));
+        filter.value = currentFilter;
+
+        const newGroup = $('new-muscle-group');
+        if (newGroup.tagName === 'SELECT') {
+            const current = newGroup.value;
+            newGroup.replaceChildren(new Option('Choose a muscle group', ''));
+            state.muscleGroups.forEach((g) => newGroup.append(new Option(capitalize(g), g)));
+            newGroup.value = current;
+        }
+    }
+
+
+
 
 
 })();
