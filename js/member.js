@@ -335,5 +335,12 @@
         return i;
     }
 
+    function inCell(node, col) {
+        const td = cell(undefined, col);
+        td.append(node);
+        return td;
+    }
+
+
 
 })();
