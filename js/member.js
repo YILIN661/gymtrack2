@@ -82,6 +82,20 @@
             return { success: false, message: 'Unexpected reply from the server.', data: null };
         }
 
+        async function loadExercises() {
+        const result = await api('exercises');
+        if (!result.success) {
+            setLogMessage(result.message, true);
+            return;
+        }
+        state.exercises = result.data.exercises;
+        state.muscleGroups = result.data.muscle_groups;
+        state.exerciseById = new Map(state.exercises.map((e) => [e.id, e]));
+        fillExerciseSelect();
+        fillMuscleSelects();
+    }
+
+
     }
 
 
