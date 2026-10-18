@@ -341,6 +341,55 @@
         return td;
     }
 
+    function startEdit(tr) {
+        document.querySelectorAll('#history-body tr.editing').forEach((other) => {
+            if (other !== tr) cancelEdit(other);
+        });
+        const r = state.rows.get(Number(tr.dataset.id));
+        if (!r) return;
+
+        const date = input('date', r.date, 'date');
+        date.max = todayPH();
+
+        const exerciseList = state.exercises.some((e) => e.id === r.exercise_id)
+            ? state.exercises
+            : [...state.exercises, { id: r.exercise_id, name: r.exercise_name, muscle_group: r.muscle_group }];
+        const exercise = el('select');
+        exercise.dataset.field = 'exercise';
+        exerciseList.forEach((e) => exercise.append(new Option(e.name, String(e.id))));
+        exercise.value = String(r.exercise_id);
+
+        const muscle = cell(capitalize(r.muscle_group), 'muscle');
+        exercise.addEventListener('change', () => {
+            const chosen = exerciseList.find((e) => String(e.id) === exercise.value);
+            muscle.textContent = chosen ? capitalize(chosen.muscle_group) : '';
+        });
+
+        const weight = input('number', formatWeight(r.weight), 'weight');
+        weight.step = '0.5';
+        weight.min = '0';
+        const reps = input('number', String(r.reps), 'reps');
+        reps.step = '1';
+        reps.min = '1';
+
+        const unit = el('select');
+        unit.dataset.field = 'unit';
+        unit.append(new Option('kg', 'kg'), new Option('lb', 'lb'));
+        unit.value = r.unit;
+
+        const actions = cell('', 'actions');
+        const error = el('span', '', 'error row-error');
+        actions.append(button('Save', 'save'), button('Cancel', 'cancel'), error);
+
+        tr.classList.add('editing');
+        tr.replaceChildren(
+            inCell(date, 'date'), inCell(exercise, 'exercise'), muscle,
+            inCell(weight, 'weight'), inCell(reps, 'reps'), inCell(unit, 'unit'),
+            statusCell(), actions
+        );
+    }
+
+
 
 
 })();
