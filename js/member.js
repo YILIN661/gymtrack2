@@ -488,5 +488,28 @@
             list.append(el('li', ${p.exercise_name}: ${formatWeight(p.weight)} ${p.unit} x ${p.reps} (${p.date})));
         });
     }
+
+    function init() {
+        $('log-date').max = todayPH();
+        $('log-date').value = todayPH();
+
+        // Log form
+        $('exercise').addEventListener('change', onExerciseChange);
+        $('log-form').addEventListener('submit', onLogSubmit);
+
+        // History controls: filters and sort redraw the table; search updates as the member types
+        $('history-controls').addEventListener('change', (event) => {
+            if (event.target.id !== 'search') onFilterChange();
+        });
+        $('search').addEventListener('input', debounce(onFilterChange, 300));
+        $('history-body').addEventListener('click', onHistoryClick);
+        $('pagination').addEventListener('click', onPaginationClick);
+
+        loadExercises();
+        loadProgress();
+        loadHistory();
+    }
+
+    init();
     
 })();
