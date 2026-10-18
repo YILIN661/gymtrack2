@@ -62,6 +62,12 @@
                 url.searchParams.set(key, value);
             }
         }
+
+        const options = { method, headers: {} };
+        if (method !== 'GET') {
+            options.headers['Content-Type'] = 'application/json';
+            options.body = JSON.stringify(body || {});
+        }
     }
 
 
