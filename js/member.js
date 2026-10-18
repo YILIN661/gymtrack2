@@ -240,5 +240,26 @@
         return cell('Synced', 'status'); 
     }
 
+    function buildRow(r) {
+        const tr = document.createElement('tr');
+        tr.dataset.id = r.id;
+        if (r.is_pr) tr.classList.add('pr-row'); 
+
+        const actions = cell('', 'actions');
+        actions.append(button('Edit', 'edit'), button('Delete', 'delete'));
+
+        tr.append(
+            cell(r.date, 'date'),
+            cell(r.exercise_name, 'exercise'),
+            cell(capitalize(r.muscle_group), 'muscle'),
+            cell(formatWeight(r.weight), 'weight'),
+            cell(String(r.reps), 'reps'),
+            cell(r.unit, 'unit'),
+            statusCell(),
+            actions
+        );
+        return tr;
+    }
+
 
 })();
