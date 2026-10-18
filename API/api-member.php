@@ -168,4 +168,9 @@ function get_id(array $in): int
     }
     return $id;
 }
-
+function action_exercises(int $memberId): void
+{
+    $rows = run('SELECT id, name, muscle_group FROM exercises WHERE is_active = 1 ORDER BY name')->fetchAll();
+    $rows = array_map(fn($r) => ['id' => (int) $r['id']] + $r, $rows);
+    json_response(true, 'Exercises loaded.', ['exercises' => $rows, 'muscle_groups' => MUSCLES]);
+}
