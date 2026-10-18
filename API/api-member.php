@@ -174,3 +174,166 @@ function action_exercises(int $memberId): void
     $rows = array_map(fn($r) => ['id' => (int) $r['id']] + $r, $rows);
     json_response(true, 'Exercises loaded.', ['exercises' => $rows, 'muscle_groups' => MUSCLES]);
 }
+function action_list(int $memberId): void
+{
+    $where  = ['w.member_id = ?'];
+    $params = [$memberId];
+
+    $muscle = strtolower(clean_str($_GET['muscle'] ?? ''));
+    if ($muscle !== '') {
+        if (!in_array($muscle, MUSCLES, true)) {
+            json_response(false, 'Unknown muscle group.', null, 422);
+        }
+        $where[]  = 'e.muscle_group = ?';
+        $params[] = $muscle;
+    }
+
+    $from = clean_str($_GET['from'] ?? '');
+    $to   = clean_str($_GET['to'] ?? '');
+    if (($from !== '' && !is_valid_date($from)) || ($to !== '' && !is_valid_date($to))) {
+        json_response(false, 'Enter valid dates.', null, 422);
+    }
+    if ($from !== '' && $to !== '' && $from > $to) {
+        json_response(false, 'The From date must not be after the To date.', null, 422);
+    }
+    if ($from !== '') { $where[] = 'w.workout_date >= ?'; $params[] = $from; }
+    if ($to !== '')   { $where[] = 'w.workout_date <= ?'; $params[] = $to; }
+
+    $search = clean_str($_GET['search'] ?? '');
+    if ($search !== '') {
+        $where[]  = 'e.name LIKE ?';
+        $params[] = '%' . addcslashes($search, '\\%_') . '%';
+    }
+
+    // Only these sort orders are allowed (user text never goes into ORDER BY)
+    $sorts = [
+        'newest'   => 'w.workout_date DESC, w.id DESC',
+        'oldest'   => 'w.workout_date ASC, w.id ASC',
+        'heaviest' => kg('w') . ' DESC, w.id DESC',
+        'exercise' => 'e.name ASC, w.workout_date DESC, w.id DESC',
+    ];
+    $order = $sorts[(string) ($_GET['sort'] ?? 'newest')] ?? $sorts['newest'];
+
+    // Pages (whole numbers only, so they are safe inside the SQL)
+    $page    = max(1, (int) ($_GET['page'] ?? 1));
+    $perPage = min(50, max(1, (int) ($_GET['per_page'] ?? 10)));
+    $offset  = ($page - 1) * $perPage;
+
+    $whereSql = implode(' AND ', $where);
+
+    $total = (int) run(
+        "SELECT COUNT(*) FROM workout_logs w JOIN exercises e ON e.id = w.exercise_id WHERE $whereSql",
+        $params
+    )->fetchColumn();
+
+    $found = run(LOG_SELECT . " WHERE $whereSql ORDER BY $order LIMIT $perPage OFFSET $offset", $params)->fetchAll();
+
+    $prIds = array_flip(pr_ids($memberId));
+    $rows  = array_map(fn($r) => format_log($r) + ['is_pr' => isset($prIds[(int) $r['id']])], $found);
+
+    json_response(true, 'Workouts loaded.', [
+        'rows'        => $rows,
+        'page'        => $page,
+        'per_page'    => $perPage,
+        'total'       => $total,
+        'total_pages' => max(1, (int) ceil($total / $perPage)),
+    ]);
+}
+
+// CREATE
+function action_create(int $memberId): void
+{
+    require_post();
+    $in = json_input();
+
+    // Duplicate protection: the same client_uuid sent twice is saved only once
+    $uuid = clean_str($in['client_uuid'] ?? '');
+    if ($uuid !== '') {
+        if (!preg_match(UUID_PATTERN, $uuid)) {
+            json_response(false, 'Invalid client ID.', null, 422);
+        }
+        $old = run('SELECT id FROM workout_logs WHERE client_uuid = ?', [$uuid])->fetch();
+        if ($old) {
+            json_response(true, 'Already saved.', log_with_pr((int) $old['id'], $memberId));
+        }
+    }
+
+    [$errors, $c] = validate_log($in, true);
+    if ($errors) {
+        fail_validation($errors);
+    }
+
+    // The transaction makes "new exercise + workout" all-or-nothing
+    $pdo = db();
+    try {
+        $pdo->beginTransaction();
+
+        $exerciseId = $c['exercise_id'];
+        if ($c['new']) {
+            run('INSERT INTO exercises (name, muscle_group, created_by) VALUES (?, ?, ?)',
+                [$c['name'], $c['group'], $memberId]);
+            $exerciseId = (int) $pdo->lastInsertId();
+        }
+
+        // Did the member already have entries for this exercise? (needed for "New PR!")
+        $hadPrevious = (int) run(
+            'SELECT COUNT(*) FROM workout_logs WHERE member_id = ? AND exercise_id = ?',
+            [$memberId, $exerciseId]
+        )->fetchColumn() > 0;
+
+        run('INSERT INTO workout_logs (client_uuid, member_id, exercise_id, workout_date, weight, reps, unit)
+             VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [$uuid !== '' ? $uuid : null, $memberId, $exerciseId, $c['date'], $c['weight'], $c['reps'], $c['unit']]);
+        $newId = (int) $pdo->lastInsertId();
+
+        $pdo->commit();
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        if (($e->errorInfo[1] ?? 0) === 1062) {     // 1062 = duplicate value in a UNIQUE column
+            fail_validation(['new_exercise_name' => 'That exercise already exists. Choose it from the list.']);
+        }
+        throw $e;
+    }
+
+    $row           = log_with_pr($newId, $memberId);
+    $row['new_pr'] = $row['is_pr'] && $hadPrevious;
+    json_response(true, 'Workout saved.', $row, 201);
+}
+
+// UPDATE
+function action_update(int $memberId): void
+{
+    require_post();
+    $in = json_input();
+    $id = get_id($in);
+
+    if (!run('SELECT id FROM workout_logs WHERE id = ? AND member_id = ?', [$id, $memberId])->fetch()) {
+        json_response(false, 'Workout not found.', null, 404);
+    }
+
+    [$errors, $c] = validate_log($in, false);
+    if ($errors) {
+        fail_validation($errors);
+    }
+
+    run('UPDATE workout_logs SET exercise_id = ?, workout_date = ?, weight = ?, reps = ?, unit = ?
+         WHERE id = ? AND member_id = ?',
+        [$c['exercise_id'], $c['date'], $c['weight'], $c['reps'], $c['unit'], $id, $memberId]);
+
+    json_response(true, 'Workout updated.', log_with_pr($id, $memberId));
+}
+
+// DELETE
+function action_delete(int $memberId): void
+{
+    require_post();
+    $id = get_id(json_input());
+
+    $deleted = run('DELETE FROM workout_logs WHERE id = ? AND member_id = ?', [$id, $memberId])->rowCount();
+    if ($deleted === 0) {
+        json_response(false, 'Workout not found.', null, 404);
+    }
+    json_response(true, 'Workout deleted.', ['id' => $id]);
+}
