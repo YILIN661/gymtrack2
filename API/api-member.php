@@ -90,3 +90,38 @@ function log_with_pr(int $id, int $memberId): array
     $row['is_pr'] = in_array($id, pr_ids($memberId), true);
     return $row;
 }
+
+function validate_log(array $in, bool $allowNew): array
+{
+    $e = [];
+    $c = ['new' => false, 'exercise_id' => null];
+
+    // --- exercise: an existing one, or (on create only) a brand new one ---
+    $ex = $in['exercise'] ?? '';
+    if ($allowNew && $ex === 'new') {
+        $c['new']   = true;
+        $c['name']  = clean_str($in['new_exercise_name'] ?? '');
+        $c['group'] = strtolower(clean_str($in['new_muscle_group'] ?? ''));
+
+        if ($c['name'] === '') {
+            $e['new_exercise_name'] = 'Enter an exercise name.';
+        } elseif (mb_strlen($c['name']) > 80) {
+            $e['new_exercise_name'] = 'Name must be 80 characters or fewer.';
+        } elseif (run('SELECT id FROM exercises WHERE name = ?', [$c['name']])->fetch()) {
+            $e['new_exercise_name'] = 'That exercise already exists. Choose it from the list.';
+        }
+        if (!in_array($c['group'], MUSCLES, true)) {
+            $e['new_muscle_group'] = 'Choose a muscle group.';
+        }
+    } else {
+        $id = filter_var($ex, FILTER_VALIDATE_INT);
+        if ($id === false || $id < 1) {
+            $e['exercise'] = 'Choose an exercise.';
+        } elseif (!run('SELECT id FROM exercises WHERE id = ? AND is_active = 1', [$id])->fetch()) {
+            $e['exercise'] = 'That exercise does not exist.';
+        } else {
+            $c['exercise_id'] = $id;
+        }
+    }
+
+    
