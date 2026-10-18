@@ -181,4 +181,42 @@
         };
     }
 
+    async function onLogSubmit(event) {
+        event.preventDefault();                
+        clearErrors();
+        setLogMessage('', false);
+
+        const values = readForm();
+        const errors = validateWorkout(values, true);
+        if (Object.keys(errors).length > 0) {
+            showErrors(errors);
+            return;
+        }
+
+        const submit = $('log-form').querySelector('button[type="submit"]');
+        submit.disabled = true;
+        const result = await api('create', {
+            method: 'POST',
+            body: { ...values, client_uuid: newUuid() },
+        });
+        submit.disabled = false;
+
+        if (!result.success) {
+            if (result.data && result.data.errors) showErrors(result.data.errors);
+            setLogMessage(result.message, true);
+            return;
+        }
+    
+        $('log-form').reset();
+        $('log-date').value = todayPH();
+        $('muscle-group').value = '';
+        $('new-exercise-fields').hidden = true;
+        setLogMessage(result.data.new_pr ? 'Workout saved. New PR!' : 'Workout saved.', false);
+
+        if (values.exercise === 'new') await loadExercises();  
+        state.page = 1;
+        await Promise.all([loadHistory(), loadProgress()]);
+    }
+
+
 })();
