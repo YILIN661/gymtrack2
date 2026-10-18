@@ -25,3 +25,40 @@ if (!isset($handlers[$action])) {
     json_response(false, 'Unknown action.', null, 404);
 }
 $handlers[$action](MEMBER_ID); 
+
+function run(string $sql, array $params = []): PDOStatement
+{
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
+    return $stmt;
+}
+
+function require_post(): void
+{
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        json_response(false, 'Use POST for this action.', null, 405);
+    }
+}
+
+function is_valid_date(string $d): bool
+{
+    $dt = DateTimeImmutable::createFromFormat('Y-m-d', $d);
+    return $dt !== false && $dt->format('Y-m-d') === $d;
+}
+
+
+function kg(string $alias): string
+{
+    return "(CASE $alias.unit WHEN 'lb' THEN $alias.weight * 0.45359237 ELSE $alias.weight END)";
+}
+
+
+function format_log(array $r): array
+{
+    return [
+        'id'          => (int) $r['id'],
+        'exercise_id' => (int) $r['exercise_id'],
+        'weight'      => (float) $r['weight'],
+        'reps'        => (int) $r['reps'],
+    ] + $r;     
+}
