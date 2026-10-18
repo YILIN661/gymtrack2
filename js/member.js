@@ -162,9 +162,23 @@
         if (first) first.focus();
     }
 
+    function setLogMessage(text, isError) {
+        const box = $('log-message');
+        box.textContent = text;
+        box.classList.toggle('error', Boolean(text) && isError);
+        box.classList.toggle('success', Boolean(text) && !isError);
+    }
 
-
-
-
+    function readForm() {
+        return {
+            exercise: $('exercise').value,
+            new_exercise_name: $('new-exercise-name').value,
+            new_muscle_group: $('new-muscle-group').value,
+            date: $('log-date').value,
+            weight: $('weight').value,
+            reps: $('reps').value,
+            unit: $('unit').value,
+        };
+    }
 
 })();
