@@ -321,5 +321,19 @@
         renderHistory(data);
     }
 
+    function onFilterChange() {
+        state.page = 1;
+        showNotice('', false);
+        loadHistory();
+    }
+
+    function input(type, value, field) {
+        const i = el('input');
+        i.type = type;
+        i.value = value;
+        i.dataset.field = field;
+        return i;
+    }
+
 
 })();
