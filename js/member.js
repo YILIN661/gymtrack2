@@ -140,6 +140,28 @@
         reps: 'reps',
     };
 
+    const errorEl = (key) => $(key.replace(/_/g, '-') + '-error');
+
+    function clearErrors() {
+        Object.keys(FIELD_IDS).forEach((key) => {
+            const span = errorEl(key);
+            if (span) span.textContent = '';
+        });
+        $('log-form').querySelectorAll('.invalid').forEach((f) => f.classList.remove('invalid'));
+    }
+
+    function showErrors(errors) {
+        let first = null;
+        for (const [key, message] of Object.entries(errors)) {
+            const span = errorEl(key);
+            const field = $(FIELD_IDS[key]);
+            if (span) span.textContent = message;
+            if (field) field.classList.add('invalid');
+            if (!first && field) first = field;
+        }
+        if (first) first.focus();
+    }
+
 
 
 
