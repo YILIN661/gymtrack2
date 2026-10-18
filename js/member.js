@@ -404,6 +404,39 @@
         tr.querySelectorAll('button').forEach((b) => { b.disabled = busy; });
     }
 
+    async function saveEdit(tr) {
+        const field = (name) => tr.querySelector([data-field="${name}"]);
+        const values = {
+            id: Number(tr.dataset.id),
+            exercise: field('exercise').value,
+            date: field('date').value,
+            weight: field('weight').value,
+            reps: field('reps').value,
+            unit: field('unit').value,
+        };
+
+        const errors = validateWorkout(values, false);
+        const firstError = Object.values(errors)[0];
+        if (firstError) {
+            showRowError(tr, firstError);
+            return;
+        }
+
+        showRowError(tr, '');
+        setRowBusy(tr, true);
+        const result = await api('update', { method: 'POST', body: values });
+
+        if (result.success) {
+            showNotice('Workout updated.', false);
+            await Promise.all([loadHistory(), loadProgress()]);   // PR highlights may have changed
+            return;
+        }
+        setRowBusy(tr, false);
+        const serverErrors = result.data && result.data.errors;
+        showRowError(tr, serverErrors ? Object.values(serverErrors)[0] : result.message);
+    }
+
+
 
 
 })();
