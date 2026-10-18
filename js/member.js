@@ -68,6 +68,20 @@
             options.headers['Content-Type'] = 'application/json';
             options.body = JSON.stringify(body || {});
         }
+
+        let response;
+        try {
+            response = await fetch(url, options);
+        } catch (err) {
+            return { success: false, message: 'No connection to the server.', data: null, offline: true };
+        }
+
+        try {
+            return await response.json();
+        } catch (err) {
+            return { success: false, message: 'Unexpected reply from the server.', data: null };
+        }
+
     }
 
 
