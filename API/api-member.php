@@ -122,5 +122,50 @@ function validate_log(array $in, bool $allowNew): array
             $c['exercise_id'] = $id;
         }
     }
-    
+    $date = clean_str($in['date'] ?? '');
+    if ($date === '')                 $e['date'] = 'Choose a date.';
+    elseif (!is_valid_date($date))    $e['date'] = 'Enter a valid date.';
+    elseif ($date > today_ph())       $e['date'] = 'The date cannot be in the future.';
+
+  
+    $weight = $in['weight'] ?? '';
+    if (!is_numeric($weight))          $e['weight'] = 'Enter a weight.';
+    elseif ((float) $weight <= 0)      $e['weight'] = 'Weight must be above zero.';
+    elseif ((float) $weight > 9999.99) $e['weight'] = 'Weight is too large.';
+
+
+    $reps = filter_var($in['reps'] ?? '', FILTER_VALIDATE_INT);
+    if ($reps === false)   $e['reps'] = 'Enter the number of reps.';
+    elseif ($reps < 1)     $e['reps'] = 'Reps must be above zero.';
+    elseif ($reps > 1000)  $e['reps'] = 'Reps is too large.';
+
+    // --- unit ---
+    $unit = strtolower(clean_str($in['unit'] ?? 'kg'));
+    if (!in_array($unit, ['kg', 'lb'], true)) {
+        $e['weight'] = $e['weight'] ?? 'Choose kg or lb.';
+    }
+
+    $clean = [
+        'date'   => $date,
+        'weight' => round((float) $weight, 2),
+        'reps'   => (int) $reps,
+        'unit'   => $unit,
+    ] + $c;
+    return [$e, $clean];
+}
+
+function fail_validation(array $errors): void
+{
+    json_response(false, 'Please fix the highlighted fields.', ['errors' => $errors], 422);
+}
+
+
+function get_id(array $in): int
+{
+    $id = filter_var($in['id'] ?? null, FILTER_VALIDATE_INT);
+    if ($id === false || $id < 1) {
+        json_response(false, 'Missing workout ID.', null, 422);
+    }
+    return $id;
+}
 
