@@ -96,7 +96,6 @@ function validate_log(array $in, bool $allowNew): array
     $e = [];
     $c = ['new' => false, 'exercise_id' => null];
 
-    // --- exercise: an existing one, or (on create only) a brand new one ---
     $ex = $in['exercise'] ?? '';
     if ($allowNew && $ex === 'new') {
         $c['new']   = true;
@@ -123,5 +122,5 @@ function validate_log(array $in, bool $allowNew): array
             $c['exercise_id'] = $id;
         }
     }
-
     
+
