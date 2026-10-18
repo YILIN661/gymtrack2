@@ -218,5 +218,27 @@
         await Promise.all([loadHistory(), loadProgress()]);
     }
 
+    function showNotice(text, isError) {
+        let notice = $('history-notice');
+        if (!notice) {
+            notice = el('p');
+            notice.id = 'history-notice';
+            notice.setAttribute('role', 'status');
+            $('history-table').before(notice);
+        }
+        notice.textContent = text;
+        notice.className = text ? (isError ? 'error' : 'success') : '';
+    }
+
+    function filtersActive() {
+        return Boolean(
+            $('filter-muscle').value || $('filter-from').value || $('filter-to').value || $('search').value.trim()
+        );
+    }
+
+    function statusCell() {
+        return cell('Synced', 'status'); 
+    }
+
 
 })();
