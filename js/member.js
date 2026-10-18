@@ -437,6 +437,23 @@
     }
 
 
+    async function deleteRow(tr, deleteButton) {
+        if (!window.confirm('Delete this workout?')) return;
+
+        deleteButton.disabled = true;
+        const result = await api('delete', { method: 'POST', body: { id: Number(tr.dataset.id) } });
+        if (!result.success) {
+            deleteButton.disabled = false;
+            showNotice(result.message, true);
+            return;
+        }
+        tr.remove();
+        showNotice('Workout deleted.', false);
+        await Promise.all([loadHistory(), loadProgress()]);
+    }
+
+
+
 
 
 })();
