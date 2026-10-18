@@ -471,5 +471,22 @@
         loadHistory();
     }
 
+    async function loadProgress() {
+        const result = await api('progress');
+        if (!result.success) return;
+
+        const d = result.data;
+        $('total-workouts').textContent = d.total_workouts;
+
+        const list = $('pr-list');
+        list.replaceChildren();
+        if (d.prs.length === 0) {
+            list.append(el('li', 'No records yet.'));
+            return;
+        }
+        d.prs.forEach((p) => {
+            list.append(el('li', ${p.exercise_name}: ${formatWeight(p.weight)} ${p.unit} x ${p.reps} (${p.date})));
+        });
+    }
     
 })();
