@@ -124,6 +124,14 @@
         }
     }
 
+    function onExerciseChange() {
+        const value = $('exercise').value;
+        $('new-exercise-fields').hidden = value !== 'new';
+        const exercise = state.exerciseById.get(Number(value));
+        $('muscle-group').value = exercise ? capitalize(exercise.muscle_group) : '';
+    }
+
+
 
 
 
