@@ -275,5 +275,23 @@
         renderPagination(data.page, data.total_pages);
     }
 
+    function renderPagination(page, totalPages) {
+        const box = $('pagination');
+        box.replaceChildren();
+        if (totalPages <= 1) return;
+
+        const prev = el('button', 'Previous');
+        prev.type = 'button';
+        prev.dataset.page = page - 1;
+        prev.disabled = page <= 1;
+
+        const next = el('button', 'Next');
+        next.type = 'button';
+        next.dataset.page = page + 1;
+        next.disabled = page >= totalPages;
+
+        box.append(prev, el('span', Page ${page} of ${totalPages}), next);
+    }
+
 
 })();
