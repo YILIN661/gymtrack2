@@ -390,6 +390,20 @@
     }
 
 
+     function cancelEdit(tr) {
+        const r = state.rows.get(Number(tr.dataset.id));
+        if (r) tr.replaceWith(buildRow(r));
+    }
+
+    function showRowError(tr, text) {
+        const span = tr.querySelector('.row-error');
+        if (span) span.textContent = text;
+    }
+
+    function setRowBusy(tr, busy) {
+        tr.querySelectorAll('button').forEach((b) => { b.disabled = busy; });
+    }
+
 
 
 })();
