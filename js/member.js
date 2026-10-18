@@ -293,5 +293,33 @@
         box.append(prev, el('span', Page ${page} of ${totalPages}), next);
     }
 
+    async function loadHistory() {
+        const requestId = ++state.historyRequest;
+        const result = await api('list', {
+            params: {
+                muscle: $('filter-muscle').value,
+                from: $('filter-from').value,
+                to: $('filter-to').value,
+                search: $('search').value.trim(),
+                sort: $('sort').value,
+                page: state.page,
+                per_page: state.perPage,
+            },
+        });
+        if (requestId !== state.historyRequest) return;     // a newer request is on its way
+
+        if (!result.success) {
+            showNotice(result.message, true);
+            return;
+        }
+        const data = result.data;
+        if (data.rows.length === 0 && data.total > 0 && state.page > 1) {
+            state.page = data.total_pages;                  // the last page emptied: step back
+            return loadHistory();
+        }
+        state.page = data.page;
+        renderHistory(data);
+    }
+
 
 })();
