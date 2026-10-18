@@ -54,5 +54,15 @@
         historyRequest: 0, 
     };
 
+     async function api(action, { method = 'GET', params = {}, body = null } = {}) {
+        const url = new URL('API/api-member.php', window.location.href);
+        url.searchParams.set('action', action);
+        for (const [key, value] of Object.entries(params)) {
+            if (value !== '' && value !== null && value !== undefined) {
+                url.searchParams.set(key, value);
+            }
+        }
+    }
+
 
 })();
