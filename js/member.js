@@ -131,6 +131,15 @@
         $('muscle-group').value = exercise ? capitalize(exercise.muscle_group) : '';
     }
 
+    const FIELD_IDS = {
+        exercise: 'exercise',
+        new_exercise_name: 'new-exercise-name',
+        new_muscle_group: 'new-muscle-group',
+        date: 'log-date',
+        weight: 'weight',
+        reps: 'reps',
+    };
+
 
 
 
