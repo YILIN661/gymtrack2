@@ -62,3 +62,31 @@ function format_log(array $r): array
         'reps'        => (int) $r['reps'],
     ] + $r;     
 }
+function pr_rows(int $memberId): array
+{
+    $kg2 = kg('w2');
+    return run(
+        "SELECT w.id, w.exercise_id, e.name AS exercise_name, w.weight, w.unit, w.reps,
+                w.workout_date AS `date`
+         FROM workout_logs w JOIN exercises e ON e.id = w.exercise_id
+         WHERE w.member_id = ?
+           AND w.id = (SELECT w2.id FROM workout_logs w2
+                       WHERE w2.member_id = w.member_id AND w2.exercise_id = w.exercise_id
+                       ORDER BY $kg2 DESC, w2.workout_date ASC, w2.id ASC
+                       LIMIT 1)
+         ORDER BY e.name",
+        [$memberId]
+    )->fetchAll();
+}
+
+function pr_ids(int $memberId): array
+{
+    return array_map('intval', array_column(pr_rows($memberId), 'id'));
+}
+
+function log_with_pr(int $id, int $memberId): array
+{
+    $row = format_log(run(LOG_SELECT . ' WHERE w.id = ? AND w.member_id = ?', [$id, $memberId])->fetch());
+    $row['is_pr'] = in_array($id, pr_ids($memberId), true);
+    return $row;
+}
