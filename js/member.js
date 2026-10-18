@@ -44,5 +44,15 @@
         };
     }
 
+    const state = {
+        exercises: [],
+        exerciseById: new Map(),
+        muscleGroups: [],
+        rows: new Map(),     
+        page: 1,
+        perPage: 10,
+        historyRequest: 0, 
+    };
+
 
 })();
