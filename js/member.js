@@ -294,7 +294,7 @@
     function readForm() {
         return {
             exercise: $('exercise').value,
-            new_exercise_name: $('new-exercise-name').value,
+            new_exercise_name: U.normName($('new-exercise-name').value),
             new_muscle_group: $('new-muscle-group').value,
             date: $('log-date').value,
             weight: $('weight').value,
