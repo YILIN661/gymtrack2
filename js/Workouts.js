@@ -1,6 +1,12 @@
 (function () {
     'use strict';
 
+    const MAX_WEIGHT_KG = 500;   // change this number to set your limit
+
+    function maxWeightFor(unit) {
+    return unit === 'lb' ? Math.floor((MAX_WEIGHT_KG / 0.45359237) * 100) / 100 : MAX_WEIGHT_KG;
+    }
+        
     function capitalize(text) {
         const s = String(text == null ? '' : text);
         return s.charAt(0).toUpperCase() + s.slice(1);
@@ -42,7 +48,8 @@
         const weight = values.weight;
         if (weight === '' || isNaN(Number(weight))) errors.weight = 'Enter a weight.';
         else if (Number(weight) <= 0) errors.weight = 'Weight must be above zero.';
-        else if (Number(weight) > 9999.99) errors.weight = 'Weight is too large.';
+        else if (Number(weight) > maxWeightFor(values.unit)) { errors.weight = 'Weight cannot be more than ' + maxWeightFor(values.unit) + ' ' + values.unit + '.';
+        }
     
 
         const reps = Number(values.reps);
