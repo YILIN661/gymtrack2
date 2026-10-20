@@ -39,19 +39,11 @@
         else if (!isRealDate(date)) errors.date = 'Enter a valid date.';
         else if (date > todayManila()) errors.date = 'The date cannot be in the future.';
 
-        const weightVal = values.weight;
-        const weight = Number(weightVal);
-        const maxWeight = window.GymUtil && window.GymUtil.maxWeightFor 
-            ? window.GymUtil.maxWeightFor(values.unit) 
-            : 400;
-
-        if (weightVal === '' || Number.isNaN(weight)) {
-            errors.weight = 'Enter a weight.';
-        } else if (weight <= 0) {
-            errors.weight = 'Weight must be above zero.';
-        } else if (weight > maxWeight) {
-            errors.weight = `Weight cannot be more than ${maxWeight} ${values.unit}.`;
-        }
+        const weight = values.weight;
+        if (weight === '' || isNaN(Number(weight))) errors.weight = 'Enter a weight.';
+        else if (Number(weight) <= 0) errors.weight = 'Weight must be above zero.';
+        else if (Number(weight) > 9999.99) errors.weight = 'Weight is too large.';
+    
 
         const reps = Number(values.reps);
         if (values.reps === '' || !Number.isInteger(reps)) errors.reps = 'Enter the number of reps.';

@@ -8,8 +8,7 @@
     const U = window.GymUtil;
 
     const $ = (id) => document.getElementById(id);
-    const SNAPSHOT_ROWS = 50;
-    const MAX_WEIGHT_KG = 400;
+ 
 
     // 400 kg is 881.84 lb, so switching units cannot get around the limit
     function maxWeightFor(unit) {
