@@ -335,6 +335,21 @@
         const result = await api('create', { method: 'POST', body: record});
         submit.disabled = false;
 
+        if (result.offline) {
+            try {
+                await queueRecord(record);
+            } catch (err) {
+                setLogMessage('Could not save on this device: ' + err.message, true);
+                return;
+            }
+            resetForm();
+            setLogMessage((result.reason === 'server' ? 'Cannot reach the server. ' : 'You are offline. ')
+                + 'Workout saved on this device and will be sent automatically.', false);
+            state.page = 1;
+            await loadHistory();
+            return;
+        }
+
         if (!result.success) {
             if (result.data && result.data.errors) showErrors(result.data.errors);
             setLogMessage(result.message, true);
