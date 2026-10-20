@@ -3,6 +3,7 @@
 
     var MUSCLE_GROUPS = ['chest', 'back', 'legs', 'shoulders', 'arms', 'core'];
     var UNITS = ['kg', 'lb'];
+    var MAX_WEIGHT_KG = 500; 
     var LB_PER_KG = 2.20462262185;
     var SORTS = {
         newest: 'Newest first',
@@ -75,6 +76,10 @@
         return unit === 'lb' ? weight / LB_PER_KG : weight;
     }
 
+    function maxWeightFor(unit) {
+        return unit === 'lb' ? round(MAX_WEIGHT_KG * LB_PER_KG, 1) : MAX_WEIGHT_KG;
+        }
+        
     function round(n, dp) {
         var f = Math.pow(10, dp);
         return Math.round(n * f) / f;
