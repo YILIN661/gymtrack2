@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Workout Log | GymTrack</title>
+    <link rel="stylesheet" href="css/workout.css">
+</head>
+<body>
+    <header class="site-nav">
+        <a class="brand" href="index.html"><span class="brand-mark">G</span>GYMTRACK</a>
+        <nav class="nav-menu">
+            <a href="index.html">Home</a>
+            <a class="current" href="workout.html">Workout</a>
+        </nav>
+        <a class="nav-cta" href="#log-form">Log Workout</a>
+    </header>
+
+    <section class="page-title">
+        <h1>Workout Log</h1>
+        <p>Log your lifts, filter your history and track your personal records.</p>
+    </section>
+
+    <div class="workout-layout">
+        <aside class="sidebar">
+            <div class="panel" id="history-controls">
+                <h2>Filters</h2>
+                <label for="search">Search
+                    <input id="search" type="search" placeholder="Search exercise">
+                </label>
+                <label for="filter-muscle">Muscle group
+                    <select id="filter-muscle"></select>
+                </label>
+                <label for="filter-from">From
+                    <input id="filter-from" type="date">
+                </label>
+                <label for="filter-to">To
+                    <input id="filter-to" type="date">
+                </label>
+                <label for="sort">Sort by
+                    <select id="sort">
+                        <option value="newest">Newest first</option>
+                        <option value="oldest">Oldest first</option>
+                        <option value="heaviest">Heaviest first</option>
+                        <option value="exercise">Exercise A-Z</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="panel">
+                <h2>Your Progress</h2>
+                <p class="big-number"><span id="total-workouts">0</span> <small>days trained</small></p>
+                <h3>Personal records</h3>
+                <ul class="pr-list" id="pr-list"></ul>
+            </div>
+        </aside>
+
+        <main class="content">
+            <section class="panel">
+                <h2>Log a workout</h2>
+                <form class="log-form" id="log-form" novalidate>
+                    <label for="exercise">Exercise
+                        <select id="exercise" name="exercise"></select>
+                        <span class="field-error" id="exercise-error"></span>
+                    </label>
+                    <label for="muscle-group">Muscle group
+                        <input id="muscle-group" type="text" readonly placeholder="Chosen automatically">
+                    </label>
+
+                    <div class="new-exercise" id="new-exercise-fields" hidden>
+                        <label for="new-exercise-name">New exercise name
+                            <input id="new-exercise-name" type="text" maxlength="80">
+                            <span class="field-error" id="new-exercise-name-error"></span>
+                        </label>
+                        <label for="new-muscle-group">Muscle group
+                            <select id="new-muscle-group"></select>
+                            <span class="field-error" id="new-muscle-group-error"></span>
+                        </label>
+                    </div>
+
+                    <label for="log-date">Date
+                        <input id="log-date" type="date">
+                        <span class="field-error" id="date-error"></span>
+                    </label>
+                    <label for="weight">Weight
+                        <input id="weight" type="number" step="0.5" min="0">
+                        <span class="field-error" id="weight-error"></span>
+                    </label>
+                    <label for="unit">Unit
+                        <select id="unit">
+                            <option value="kg">kg</option>
+                            <option value="lb">lb</option>
+                        </select>
+                    </label>
+                    <label for="reps">Reps
+                        <input id="reps" type="number" step="1" min="1">
+                        <span class="field-error" id="reps-error"></span>
+                    </label>
+
+                    <button class="save-button" type="submit">Save workout</button>
+                    <p class="log-message" id="log-message" role="status"></p>
+                </form>
+            </section>
+
+            <section class="panel">
+                <h2>History <small>Last updated: <span id="last-updated">-</span></small></h2>
+                <p class="empty-state" id="empty-state" hidden>No workouts logged yet.</p>
+                <div class="table-wrap">
+                    <table id="history-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Exercise</th>
+                                <th>Muscle</th>
+                                <th>Weight</th>
+                                <th>Reps</th>
+                                <th>Unit</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-body"></tbody>
+                    </table>
+                </div>
+                <div class="pagination" id="pagination"></div>
+            </section>
+        </main>
+    </div>
+
+    <script src="js/Workouts.js"></script>
+    <script src="js/member.js"></script>
+</body>
+</html>

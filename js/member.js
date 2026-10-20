@@ -290,7 +290,7 @@
         next.dataset.page = page + 1;
         next.disabled = page >= totalPages;
 
-        box.append(prev, el('span', Page ${page} of ${totalPages}), next);
+        box.append(prev, el('span', `Page ${page} of ${totalPages}`), next);
     }
 
     async function loadHistory() {
@@ -405,7 +405,7 @@
     }
 
     async function saveEdit(tr) {
-        const field = (name) => tr.querySelector([data-field="${name}"]);
+        const field = (name) => tr.querySelector(`[data-field="${name}"]`);
         const values = {
             id: Number(tr.dataset.id),
             exercise: field('exercise').value,
@@ -485,7 +485,7 @@
             return;
         }
         d.prs.forEach((p) => {
-            list.append(el('li', ${p.exercise_name}: ${formatWeight(p.weight)} ${p.unit} x ${p.reps} (${p.date})));
+            list.append(el('li', `${p.exercise_name}: ${formatWeight(p.weight)} ${p.unit} x ${p.reps} (${p.date})`));
         });
     }
 

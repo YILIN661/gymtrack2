@@ -101,7 +101,6 @@
 
 
 
-/** 
 "use strict";
 
 
@@ -134,7 +133,7 @@ function renderBenefits() {
             el("span", { class: "benefit-icon" }, "✓"),
             el("div", {}, el("h3", {}, title), el("p", {}, text)))));
 }
-
+/*
 // Part 2: Pricing plans and the Monthly/Yearly toggle
 const plans = [
     { name: "Beginner Plan", monthly: 1000, features: 4, dark: false },
@@ -166,7 +165,7 @@ function renderToggle() {
             onclick: () => { billing = name; renderToggle(); renderPlans(); }
         }, name)));
 }
-
+*/
 // Part 3: Reviews and the review carousel
 const reviews = [
     ["Sadun Dilshan", 5],
@@ -190,8 +189,5 @@ function setupCarousel() {
 }
 
 renderBenefits();
-renderToggle();
-renderPlans();
 renderReviews();
 setupCarousel();
-*/
