@@ -712,27 +712,41 @@
         });
     }
 
-    function init() {
-        $('log-date').max = todayPH();
-        $('log-date').value = todayPH();
-
-        // Log form
-        $('exercise').addEventListener('change', onExerciseChange);
-        $('log-form').addEventListener('submit', onLogSubmit);
-
-        // History controls: filters and sort redraw the table; search updates as the member types
-        $('history-controls').addEventListener('change', (event) => {
-            if (event.target.id !== 'search') onFilterChange();
-        });
-        $('search').addEventListener('input', debounce(onFilterChange, 300));
-        $('history-body').addEventListener('click', onHistoryClick);
-        $('pagination').addEventListener('click', onPaginationClick);
-
-        loadExercises();
-        loadProgress();
-        loadHistory();
+    async function refreshAll() {
+        await loadExercises();
+        await Promise.all([loadHistory(), loadProgress(), loadMembership()]);
     }
 
+    async function onSynced(event) {
+        const { synced, failed } = event.detail;
+        const parts = [];
+        if (synced > 0) parts.push(synced + (synced === 1 ? ' offline workout' : ' offline workouts') + ' sent to the server.');
+        failed.forEach((f) => parts.push('One offline workout was rejected: ' + f.message));
+        if (parts.length) setLogMessage(parts.join(' '), failed.length > 0 && synced === 0);
+        await refreshAll();
+    }
+
+    async function init() {
+        $('log-date').max = U.todayStr();$('log-date').value = U.todayStr();
+        fillConstantSelects();
+        fillMuscleSelects();
+
+        $('exercise').addEventListener('change', onExerciseChange);$('log-form').addEventListener('submit', onLogSubmit);
+        setupHideExercise();
+
+        $('history-controls').addEventListener('change', (event) => { if (event.target.id !== 'search') onFilterChange(); });$('search').addEventListener('input', debounce(onFilterChange, 300));
+        $('history-body').addEventListener('click', onHistoryClick);$('pagination').addEventListener('click', onPaginationClick);
+
+        window.addEventListener('gymtrack:synced', onSynced);
+        window.addEventListener('gymtrack:connection', (event) => {
+            if (event.detail.online) refreshAll();
+            else loadHistory();
+        });
+
+        await loadExercises();
+        loadProgress();
+        loadHistory();
+        loadMembership();
+    }
     init();
-    
 })();
