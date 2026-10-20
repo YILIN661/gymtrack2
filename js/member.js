@@ -16,6 +16,10 @@
         if (className) node.className = className;
         return node;
     }
+    
+    function todayPH() {
+        return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
+    }
 
     function button(label, action) {
         const b = el('button', label);
