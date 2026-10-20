@@ -100,6 +100,64 @@
         }
     }
 
+    async function cacheSet(key, value) {
+        try { await GymDB.setCache(key, value); } catch (e) { /* cache optional */ }
+    }
+
+    async function cacheGet(key) {
+        try { return await GymDB.getCache(key); } catch (e) { return null; }
+    }
+
+    function refreshStatus() {
+        if (window.GymPWA) GymPWA.refreshStatus();
+    }
+
+    function pendingToRow(p) {
+        const ex = state.exerciseById.get(Number(p.exercise));
+        return {
+            id: null,
+            uuid: p.client_uuid,
+            pending: true,
+            exercise_id: ex ? ex.id : null,
+            exercise_name: ex ? ex.name : (p.new_exercise_name || 'New exercise'),
+            muscle_group: ex ? ex.muscle_group : String(p.new_muscle_group || '').toLowerCase(),
+            date: p.date,
+            weight: Number(p.weight),
+            reps: Number(p.reps),
+            unit: p.unit,
+            is_pr: false,
+        };
+    }
+
+    async function getPendingRows() {
+        try {
+            return (await GymDB.allPending()).map(pendingToRow);
+        } catch (e) {
+            return [];
+        }
+    }
+
+    async function queueRecord(record) {
+        record.queued_at = Date.now();
+        await GymDB.addPending(record);
+        refreshStatus();
+    }
+
+    function getLocation() {
+        const box = $('use-gps');
+        if (box && !box.checked) return Promise.resolve(null);
+        if (!('geolocation' in navigator)) return Promise.resolve(null);
+        return new Promise((resolve) => {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => resolve({
+                    latitude: U.round(pos.coords.latitude, 6),
+                    longitude: U.round(pos.coords.longitude, 6),
+                }),
+                () => resolve(null),
+                { enableHighAccuracy: false, timeout: 3000, maximumAge: 60000 }
+            );
+        });
+    }
 
     async function loadExercises() {
         const result = await api('exercises');
