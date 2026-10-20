@@ -26,3 +26,30 @@ const PRECACHE = [
     'images/coach-2.png',
     'images/coache-2.webp',
 ].map((path) => new URL(path, BASE).href);
+
+self.addEventListener('install', (event) => {
+    event.waitUntil((async () => {
+        const cache = await caches.open(CACHE_VERSION);
+        await Promise.all(PRECACHE.map(async (url) => {
+            try {
+                const response = await fetch(url, { cache: 'reload' });
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                await cache.put(url, response);
+            } catch (err) {
+                console.warn('[sw] not cached:', url, err.message || err);
+            }
+        }));
+        await self.skipWaiting();
+    })());
+});
+
+self.addEventListener('activate', (event) => {
+    event.waitUntil((async () => {
+        const keys = await caches.keys();
+        await Promise.all(
+            keys.filter((k) => k.startsWith('gymtrack-') && k !== CACHE_VERSION)
+                .map((k) => caches.delete(k))
+        );
+        await self.clients.claim();
+    })());
+});
