@@ -58,7 +58,7 @@
     }
 
     function pad(n) { return n < 10 ? '0' + n : '' + n; }
-    
+
     function todayStr() {
         var d = new Date();
         return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -89,6 +89,34 @@
         for (var k in extra) r[k] = extra[k];
         return r;
     }
+
+    function formatWeight(weight) {
+        const n = Number(weight);
+        return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2)));
+    }
+
+    function capitalize(text) {
+        const s = String(text == null ? '' : text);
+        return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+
+    window.GymUtil = {
+        MUSCLE_GROUPS: MUSCLE_GROUPS,
+        UNITS: UNITS,
+        SORTS: SORTS,
+        MAX_WEIGHT_KG: MAX_WEIGHT_KG,
+        normName: normName,
+        nameKey: nameKey,
+        todayStr: todayStr,
+        isValidDate: isValidDate,
+        toKg: toKg,
+        maxWeightFor: maxWeightFor,
+        round: round,
+        fail: fail,
+        ok: ok,
+        formatWeight: formatWeight,
+        capitalize: capitalize
+    };
 })();
 
 "use strict";
