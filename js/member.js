@@ -207,14 +207,14 @@
         const filter = $('filter-muscle');
         const currentFilter = filter.value;
         filter.replaceChildren(new Option('All', ''));
-        state.muscleGroups.forEach((g) => filter.append(new Option(capitalize(g), g)));
+        state.muscleGroups.forEach((g) => filter.append(new Option(U.capitalize(g), g)));
         filter.value = currentFilter;
 
         const newGroup = $('new-muscle-group');
-        if (newGroup.tagName === 'SELECT') {
+        if (newGroup && newGroup.tagName === 'SELECT') {
             const current = newGroup.value;
             newGroup.replaceChildren(new Option('Choose a muscle group', ''));
-            state.muscleGroups.forEach((g) => newGroup.append(new Option(capitalize(g), g)));
+            state.muscleGroups.forEach((g) => newGroup.append(new Option(U.capitalize(g), g)));
             newGroup.value = current;
         }
     }
