@@ -355,7 +355,7 @@
             setLogMessage(result.message, true);
             return;
         }
-    
+
         $('log-form').reset();
         $('log-date').value = todayPH();
         $('muscle-group').value = '';
