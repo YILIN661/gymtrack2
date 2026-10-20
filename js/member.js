@@ -379,6 +379,18 @@
         notice.className = text ? (isError ? 'error' : 'success') : '';
     }
 
+    function showOfflineNotice(text) {
+        let notice = $('offline-notice');
+        if (!notice) {
+            notice = el('p');
+            notice.id = 'offline-notice';
+            notice.setAttribute('role', 'status');
+            $('history-table').before(notice);
+        }
+        notice.textContent = text;
+        notice.hidden = !text;
+    }
+
     function filtersActive() {
         return Boolean(
             $('filter-muscle').value || $('filter-from').value || $('filter-to').value || $('search').value.trim()
