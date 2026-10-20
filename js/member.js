@@ -159,17 +159,35 @@
         });
     }
 
+    function validateWorkout(values, allowNew) {
+        if (window.GymWorkouts && window.GymWorkouts.validateWorkout) {
+            return window.GymWorkouts.validateWorkout(values, allowNew);
+        }
+        return {};
+    }
+
+    function applyExercises(data) {
+        state.exercises = data.exercises;
+        state.muscleGroups = data.muscle_groups;
+        state.exerciseById = new Map(state.exercises.map((x) => [x.id, x]));
+        fillExerciseSelect();
+        fillMuscleSelects();
+    }
+
     async function loadExercises() {
-        const result = await api('exercises');
+        let result = await api('exercises');
+        if (result.success) {
+            cacheSet('exercises', result.data);
+        } else if (result.offline) {
+            const cached = await cacheGet('exercises');
+            if (cached) result = { success: true, data: cached.value };
+        }
         if (!result.success) {
+            fillMuscleSelects();
             setLogMessage(result.message, true);
             return;
         }
-        state.exercises = result.data.exercises;
-        state.muscleGroups = result.data.muscle_groups;
-        state.exerciseById = new Map(state.exercises.map((e) => [e.id, e]));
-        fillExerciseSelect();
-        fillMuscleSelects();
+        applyExercises(result.data);
     }
 
     function fillExerciseSelect() {
