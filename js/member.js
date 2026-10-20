@@ -479,6 +479,38 @@
         box.append(prev, el('span', `Page ${page} of ${totalPages}`), next);
     }
 
+    async function saveSnapshot() {
+        if (state.snapshotBusy) return;
+        state.snapshotBusy = true;
+        const result = await api('list', { params: { sort: 'newest', page: 1, per_page: SNAPSHOT_ROWS } });
+        if (result.success) await cacheSet('history-snapshot', { rows: result.data.rows });
+        state.snapshotBusy = false;
+    }
+
+    async function renderOffline(reason) {
+        const why = reason === 'server' ? 'Cannot reach the server.' : 'You are offline.';
+        const snapshot = await cacheGet('history-snapshot');
+        const pending = await getPendingRows();
+        const saved = snapshot ? snapshot.value.rows : [];
+
+        const rows = [...pending, ...saved]
+            .filter(matchesFilters)
+            .sort(SORT_FNS[$('sort').value] || SORT_FNS.newest);
+
+        const totalPages = Math.max(1, Math.ceil(rows.length / state.perPage));
+        state.page = Math.min(state.page, totalPages);
+        const start = (state.page - 1) * state.perPage;
+
+        renderHistory(
+            { rows: rows.slice(start, start + state.perPage), page: state.page, total_pages: totalPages },
+            [],
+            snapshot ? snapshot.saved_at : null
+        );
+        showOfflineNotice(snapshot
+            ? why + ' Showing the data last loaded on ' + formatTime(snapshot.saved_at) + '.'
+            : why + ' There is no saved data on this device yet.');
+    }
+
     async function loadHistory() {
         const requestId = ++state.historyRequest;
         const result = await api('list', {
