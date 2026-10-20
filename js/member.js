@@ -228,6 +228,31 @@
         if (hide) hide.hidden = !(value && value !== 'new');
     }
 
+    function setupHideExercise() {
+        const hide = button('Hide this exercise', 'hide-exercise');
+        hide.id = 'hide-exercise';
+        hide.hidden = true;
+        $('exercise').after(hide);
+
+        hide.addEventListener('click', async () => {
+            const exercise = state.exerciseById.get(Number(\$('exercise').value));
+            if (!exercise) return;
+            if (!window.confirm('Hide "' + exercise.name + '"? Your old logs are kept.')) return;
+
+            hide.disabled = true;
+            const result = await api('hide', { method: 'POST', body: { id: exercise.id } });
+            hide.disabled = false;
+            if (!result.success) {
+                setLogMessage(result.message, true);
+                return;
+            }
+            $('exercise').value = '';
+            onExerciseChange();
+            setLogMessage('"' + exercise.name + '" hidden.', false);
+            await loadExercises();
+        });
+    }
+
     const FIELD_IDS = {
         exercise: 'exercise',
         new_exercise_name: 'new-exercise-name',
