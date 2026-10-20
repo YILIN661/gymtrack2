@@ -199,6 +199,10 @@
         if ([...select.options].some((o) => o.value === current)) select.value = current;
     }
 
+    function fillConstantSelects() {
+        $('unit').replaceChildren(...U.UNITS.map((unit) => new Option(unit, unit)));$('sort').replaceChildren(...Object.entries(U.SORTS).map(([key, label]) => new Option(label, key)));
+    }
+
     function fillMuscleSelects() {
         const filter = $('filter-muscle');
         const currentFilter = filter.value;
