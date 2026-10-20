@@ -6,14 +6,9 @@
         return;
     }
     const U = window.GymUtil;
-
     const $ = (id) => document.getElementById(id);
  
-
-    // 400 kg is 881.84 lb, so switching units cannot get around the limit
-    function maxWeightFor(unit) {
-        return unit === 'lb' ? Math.floor((MAX_WEIGHT_KG / 0.45359237) * 100) / 100 : MAX_WEIGHT_KG;
-    }
+    
 
     function el(tag, text, className) {
         const node = document.createElement(tag);
@@ -35,9 +30,7 @@
         return td;
     }
 
-    function todayPH() {
-        return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
-    }
+
 
     function newUuid() {
         if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -304,7 +297,8 @@
 
     function resetForm() {
         $('log-form').reset();$('log-date').value = U.todayStr();
-        $('muscle-group').value = '';$('new-exercise-fields').hidden = true;
+        $('muscle-group').value = '';
+        $('new-exercise-fields').hidden = true;
         const hide = $('hide-exercise');
         if (hide) hide.hidden = true;
     }
