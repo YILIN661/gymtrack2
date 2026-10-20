@@ -34,3 +34,17 @@
         document.body.style.paddingBottom = '48px';
         ui.bar = bar;
     }
+
+    async function pendingCount() {
+        try { return await GymDB.countPending(); } catch (e) { return 0; }
+    }
+
+    async function refreshStatus() {
+        if (!ui.bar) return;
+        const online = navigator.onLine;
+        const count = await pendingCount();
+        ui.bar.classList.toggle('offline', !online);
+        ui.text.textContent = online ? 'Online' : 'Offline: changes are saved on this device';
+        ui.pending.textContent = count + ' waiting to send';
+        ui.pending.classList.toggle('has', count > 0);
+    }
