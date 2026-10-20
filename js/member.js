@@ -526,6 +526,10 @@
         });
         if (requestId !== state.historyRequest) return;     // a newer request is on its way
 
+        if (result.offline) {
+            await renderOffline(result.reason);
+            return;
+        }
         if (!result.success) {
             showNotice(result.message, true);
             return;
@@ -536,7 +540,10 @@
             return loadHistory();
         }
         state.page = data.page;
-        renderHistory(data);
+        const pending = state.page === 1 ? (await getPendingRows()).filter(matchesFilters) : [];
+        showOfflineNotice('');
+        renderHistory(data, pending, new Date());
+        saveSnapshot();
     }
 
     function onFilterChange() {
