@@ -36,10 +36,11 @@ function validateWorkout(values, allowNew) {
     else if (!isRealDate(date)) errors.date = 'Enter a valid date.';
     else if (date > todayManila()) errors.date = 'The date cannot be in the future.';
 
-    const weight = values.weight;
-    if (weight === '' || isNaN(Number(weight))) errors.weight = 'Enter a weight.';
-    else if (Number(weight) <= 0) errors.weight = 'Weight must be above zero.';
-    else if (Number(weight) > 9999.99) errors.weight = 'Weight is too large.';
+    const weight = Number(v.weight);
+    const maxWeight = maxWeightFor(v.unit);
+    if (v.weight === '' || Number.isNaN(weight)) errors.weight = 'Enter a weight.';
+    else if (weight <= 0) errors.weight = 'Weight must be above zero.';
+    else if (weight > maxWeight) errors.weight = `Weight cannot be more than ${maxWeight} ${v.unit}.`;
 
     const reps = Number(values.reps);
     if (values.reps === '' || !Number.isInteger(reps)) errors.reps = 'Enter the number of reps.';

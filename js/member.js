@@ -3,6 +3,12 @@
     'use strict';
 
     const $ = (id) => document.getElementById(id);
+    const MAX_WEIGHT_KG = 400;
+
+    // 400 kg is 881.84 lb, so switching units cannot get around the limit
+    function maxWeightFor(unit) {
+        return unit === 'lb' ? Math.floor((MAX_WEIGHT_KG / 0.45359237) * 100) / 100 : MAX_WEIGHT_KG;
+    }
 
     function el(tag, text, className) {
         const node = document.createElement(tag);

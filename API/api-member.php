@@ -4,6 +4,8 @@ require __DIR__ . '/../includes/config.php';
 
 const MUSCLES      = ['chest', 'back', 'legs', 'shoulders', 'arms', 'core'];
 const UUID_PATTERN = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i';
+const MAX_WEIGHT_KG = 400;
+const KG_PER_LB     = 0.45359237;
 
 // Base query for one workout row (joined with its exercise)
 const LOG_SELECT = "SELECT w.id, w.exercise_id, e.name AS exercise_name, e.muscle_group,
@@ -127,18 +129,39 @@ function validate_log(array $in, bool $allowNew): array
     elseif (!is_valid_date($date))    $e['date'] = 'Enter a valid date.';
     elseif ($date > today_ph())       $e['date'] = 'The date cannot be in the future.';
 
+      // --- unit (read first, because the weight limit depends on it) ---
+      $unit = strtolower(clean_str($in['unit'] ?? 'kg'));
+      if (!in_array($unit, ['kg', 'lb'], true)) {
+          $errors['weight'] = 'Choose kg or lb.';
+          $unit = 'kg';
+      }
+      $clean['unit'] = $unit;
   
-    $weight = $in['weight'] ?? '';
-    if (!is_numeric($weight))          $e['weight'] = 'Enter a weight.';
-    elseif ((float) $weight <= 0)      $e['weight'] = 'Weight must be above zero.';
-    elseif ((float) $weight > 9999.99) $e['weight'] = 'Weight is too large.';
-
-
-    $reps = filter_var($in['reps'] ?? '', FILTER_VALIDATE_INT);
-    if ($reps === false)   $e['reps'] = 'Enter the number of reps.';
-    elseif ($reps < 1)     $e['reps'] = 'Reps must be above zero.';
-    elseif ($reps > 1000)  $e['reps'] = 'Reps is too large.';
-
+      // --- weight: above zero, and no more than 400 kg (881.84 lb) ---
+      $maxWeight = $unit === 'lb'
+          ? floor(MAX_WEIGHT_KG / KG_PER_LB * 100) / 100
+          : MAX_WEIGHT_KG;
+  
+      $weight = $in['weight'] ?? '';
+      if (!is_numeric($weight)) {
+          $errors['weight'] = $errors['weight'] ?? 'Enter a weight.';
+      } elseif ((float) $weight <= 0) {
+          $errors['weight'] = 'Weight must be above zero.';
+      } elseif ((float) $weight > $maxWeight) {
+          $errors['weight'] = "Weight cannot be more than {$maxWeight} {$unit}.";
+      }
+      $clean['weight'] = is_numeric($weight) ? round((float) $weight, 2) : 0;
+  
+      // --- reps above zero (whole number) ---
+      $reps = filter_var($in['reps'] ?? '', FILTER_VALIDATE_INT);
+      if ($reps === false) {
+          $errors['reps'] = 'Enter the number of reps.';
+      } elseif ($reps < 1) {
+          $errors['reps'] = 'Reps must be above zero.';
+      } elseif ($reps > 1000) {
+          $errors['reps'] = 'Reps is too large.';
+      }
+      $clean['reps'] = $reps === false ? 0 : $reps;
     // --- unit ---
     $unit = strtolower(clean_str($in['unit'] ?? 'kg'));
     if (!in_array($unit, ['kg', 'lb'], true)) {
