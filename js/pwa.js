@@ -84,3 +84,38 @@
             return false;
         }
     }
+
+    function registerWorker() {
+        if (!('serviceWorker' in navigator)) return;
+        navigator.serviceWorker.register('sw.js')
+            .then((reg) => { registration = reg; })
+            .catch((err) => console.warn('Service worker failed:', err));
+    }
+
+    function start() {
+        buildBar();
+        updateNotifyButton();
+        refreshStatus();
+        registerWorker();
+    }
+
+    window.addEventListener('online', refreshStatus);
+    window.addEventListener('offline', refreshStatus);
+    window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        installEvent = event;
+        if (ui.install) ui.install.hidden = false;
+    });
+    window.addEventListener('appinstalled', () => {
+        installEvent = null;
+        if (ui.install) ui.install.hidden = true;
+    });
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start);
+    } else {
+        start();
+    }
+
+    window.GymPWA = { refreshStatus, notify };
+})();
