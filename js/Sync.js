@@ -45,3 +45,66 @@
         record.new_muscle_group = '';
         return true;
     }
+
+    async function run() {
+        const summary = { synced: 0, failed: [], remaining: 0, offline: false, skipped: false };
+        if (running) { summary.skipped = true; return summary; }
+        if (!navigator.onLine) { summary.offline = true; return summary; }
+
+        running = true;
+        try {
+            let records;
+            try { records = await GymDB.allPending(); } catch (e) { return summary; }
+
+            for (const record of records) {
+                let result = await request('create', payload(record));
+
+                if (result.status === 422 && result.data && result.data.errors
+                        && result.data.errors.new_exercise_name && record.exercise === 'new') {
+                    if (await useExistingExercise(record)) {
+                        result = await request('create', payload(record));
+                    }
+                }
+
+                if (result.offline) { summary.offline = true; break; }
+                if (!result.success && (!result.status || result.status >= 500)) break;
+
+                if (result.success) {
+                    await GymDB.removePending(record.client_uuid);
+                    summary.synced++;
+                } else {
+                    await GymDB.removePending(record.client_uuid);
+                    const errors = result.data && result.data.errors;
+                    summary.failed.push({
+                        record,
+                        message: errors ? Object.values(errors)[0] : result.message,
+                    });
+                }
+            }
+            try { summary.remaining = await GymDB.countPending(); } catch (e) {}
+        } finally {
+            running = false;
+        }
+
+        if (window.GymPWA) {
+            GymPWA.refreshStatus();
+            if (summary.synced > 0) {
+                GymPWA.notify('GymTrack', summary.synced + (summary.synced === 1
+                    ? ' offline workout was synced.' : ' offline workouts were synced.'));
+            }
+        }
+        if (summary.synced > 0 || summary.failed.length > 0) {
+            window.dispatchEvent(new CustomEvent('gymtrack:synced', { detail: summary }));
+        }
+        return summary;
+    }
+
+    window.addEventListener('online', run);
+    window.addEventListener('load', run);
+    setInterval(async () => {
+        if (!navigator.onLine) return;
+        try { if (await GymDB.countPending() > 0) run(); } catch (e) {}
+    }, 30000);
+
+    window.GymSync = { run };
+})();
