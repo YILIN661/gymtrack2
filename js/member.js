@@ -235,7 +235,7 @@
         $('exercise').after(hide);
 
         hide.addEventListener('click', async () => {
-            const exercise = state.exerciseById.get(Number(\$('exercise').value));
+            const exercise = state.exerciseById.get(Number($('exercise').value));
             if (!exercise) return;
             if (!window.confirm('Hide "' + exercise.name + '"? Your old logs are kept.')) return;
 
