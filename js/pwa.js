@@ -48,3 +48,39 @@
         ui.pending.textContent = count + ' waiting to send';
         ui.pending.classList.toggle('has', count > 0);
     }
+
+    function onInstallClick() {
+        if (!installEvent) return;
+        installEvent.prompt();
+        installEvent.userChoice.finally(() => {
+            installEvent = null;
+            ui.install.hidden = true;
+        });
+    }
+
+    function updateNotifyButton() {
+        ui.notify.hidden = !('Notification' in window) || Notification.permission !== 'default';
+    }
+
+    async function onNotifyClick() {
+        if (!('Notification' in window)) return;
+        await Notification.requestPermission();
+        updateNotifyButton();
+    }
+
+    async function notify(title, body) {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+        if (!('serviceWorker' in navigator)) return false;
+        try {
+            const reg = registration || await navigator.serviceWorker.ready;
+            await reg.showNotification(title, {
+                body,
+                icon: new URL('icons/icon-192.png', document.baseURI).href,
+                badge: new URL('icons/icon-192.png', document.baseURI).href,
+                tag: 'gymtrack-sync',
+            });
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
