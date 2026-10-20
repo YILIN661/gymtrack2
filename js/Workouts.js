@@ -1,7 +1,3 @@
-// Helper functions used by member.js: capitalize, formatWeight and validateWorkout.
-// These checks mirror the rules in API/api-member.php, so the member sees the same
-// messages before the request is sent.
-
 function capitalize(text) {
     const s = String(text == null ? '' : text);
     return s.charAt(0).toUpperCase() + s.slice(1);
