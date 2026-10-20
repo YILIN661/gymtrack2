@@ -614,7 +614,6 @@
         );
     }
 
-
      function cancelEdit(tr) {
         const r = state.rows.get(Number(tr.dataset.id));
         if (r) tr.replaceWith(buildRow(r));
@@ -660,7 +659,6 @@
         const serverErrors = result.data && result.data.errors;
         showRowError(tr, serverErrors ? Object.values(serverErrors)[0] : result.message);
     }
-
 
     async function deleteRow(tr, deleteButton) {
         if (!window.confirm('Delete this workout?')) return;
