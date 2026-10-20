@@ -59,11 +59,12 @@
     const state = {
         exercises: [],
         exerciseById: new Map(),
-        muscleGroups: [],
-        rows: new Map(),     
+        muscleGroups: U.MUSCLE_GROUPS.slice(),
+        rows: new Map(),
         page: 1,
         perPage: 10,
-        historyRequest: 0, 
+        historyRequest: 0,
+        snapshotBusy: false,
     };
 
      async function api(action, { method = 'GET', params = {}, body = null } = {}) {
