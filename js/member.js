@@ -324,10 +324,15 @@
 
         const submit = $('log-form').querySelector('button[type="submit"]');
         submit.disabled = true;
-        const result = await api('create', {
-            method: 'POST',
-            body: { ...values, client_uuid: newUuid() },
-        });
+        
+        const record = { ...values, client_uuid: newUuid() };
+        const place = await getLocation();
+        if (place) {
+            record.latitude = place.latitude;
+            record.longitude = place.longitude;
+        }
+
+        const result = await api('create', { method: 'POST', body: record});
         submit.disabled = false;
 
         if (!result.success) {
