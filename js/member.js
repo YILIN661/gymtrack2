@@ -356,9 +356,6 @@
             return;
         }
 
-        resetForm();
-        setLogMessage(result.data.new_pr ? 'Workout saved. New PR!' : 'Workout saved.', false);
-
         $('log-form').reset();
         $('log-date').value = todayPH();
         $('muscle-group').value = '';
