@@ -90,7 +90,7 @@
         try {
             response = await fetch(url, options);
         } catch (err) {
-            return { success: false, message: 'No connection to the server.', data: null, offline: true };
+            return { success: false, message: 'No connection to the server.', data: null, offline: true, reason: navigator.onLine ? 'server' : 'offline' };
         }
 
         try {
@@ -98,8 +98,6 @@
         } catch (err) {
             return { success: false, message: 'Unexpected reply from the server.', data: null };
         }
-
-        
     }
 
 
