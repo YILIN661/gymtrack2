@@ -423,20 +423,26 @@
 
     function buildRow(r) {
         const tr = document.createElement('tr');
-        tr.dataset.id = r.id;
-        if (r.is_pr) tr.classList.add('pr-row'); 
-
         const actions = cell('', 'actions');
-        actions.append(button('Edit', 'edit'), button('Delete', 'delete'));
+
+        if (r.pending) {
+            tr.dataset.uuid = r.uuid;
+            tr.classList.add('pending-row');
+            actions.append(button('Delete', 'delete'));
+        } else {
+            tr.dataset.id = r.id;
+            if (r.is_pr) tr.classList.add('pr-row');
+            actions.append(button('Edit', 'edit'), button('Delete', 'delete'));
+        }
 
         tr.append(
             cell(r.date, 'date'),
             cell(r.exercise_name, 'exercise'),
-            cell(capitalize(r.muscle_group), 'muscle'),
-            cell(formatWeight(r.weight), 'weight'),
+            cell(U.capitalize(r.muscle_group), 'muscle'),
+            cell(U.formatWeight(r.weight), 'weight'),
             cell(String(r.reps), 'reps'),
             cell(r.unit, 'unit'),
-            statusCell(),
+            statusCell(Boolean(r.pending)),
             actions
         );
         return tr;
