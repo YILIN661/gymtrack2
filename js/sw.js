@@ -98,3 +98,18 @@ async function assetStaleWhileRevalidate(event, request) {
     }
     return (await refresh) || Response.error();
 }
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    event.waitUntil((async () => {
+        const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        for (const client of windows) {
+            if (client.url.startsWith(BASE) && 'focus' in client) return client.focus();
+        }
+        return self.clients.openWindow(new URL('member.html', BASE).href);
+    })());
+});
+
+self.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
