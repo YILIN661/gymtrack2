@@ -194,7 +194,7 @@
         const select = $('exercise');
         const current = select.value;
         select.replaceChildren(new Option('Choose an exercise', ''));
-        state.exercises.forEach((e) => select.append(new Option(e.name, String(e.id))));
+        state.exercises.forEach((ex) => select.append(new Option(ex.name, String(ex.id))));
         select.append(new Option('+ New exercise', 'new'));
         if ([...select.options].some((o) => o.value === current)) select.value = current;
     }
