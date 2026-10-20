@@ -223,7 +223,9 @@
         const value = $('exercise').value;
         $('new-exercise-fields').hidden = value !== 'new';
         const exercise = state.exerciseById.get(Number(value));
-        $('muscle-group').value = exercise ? capitalize(exercise.muscle_group) : '';
+        $('muscle-group').value = exercise ? U.capitalize(exercise.muscle_group) : '';
+        const hide = $('hide-exercise');
+        if (hide) hide.hidden = !(value && value !== 'new');
     }
 
     const FIELD_IDS = {
