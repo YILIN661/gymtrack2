@@ -574,7 +574,7 @@
         if (!r) return;
 
         const date = input('date', r.date, 'date');
-        date.max = todayPH();
+        date.max = U.todayStr();
 
         const exerciseList = state.exercises.some((e) => e.id === r.exercise_id)
             ? state.exercises
@@ -584,13 +584,13 @@
         exerciseList.forEach((e) => exercise.append(new Option(e.name, String(e.id))));
         exercise.value = String(r.exercise_id);
 
-        const muscle = cell(capitalize(r.muscle_group), 'muscle');
+        const muscle = cell(U.capitalize(r.muscle_group), 'muscle');
         exercise.addEventListener('change', () => {
             const chosen = exerciseList.find((e) => String(e.id) === exercise.value);
-            muscle.textContent = chosen ? capitalize(chosen.muscle_group) : '';
+            muscle.textContent = chosen ? U.capitalize(chosen.muscle_group) : '';
         });
 
-        const weight = input('number', formatWeight(r.weight), 'weight');
+        const weight = input('number', U.formatWeight(r.weight), 'weight');
         weight.step = '0.5';
         weight.min = '0';
         const reps = input('number', String(r.reps), 'reps');
@@ -610,7 +610,7 @@
         tr.replaceChildren(
             inCell(date, 'date'), inCell(exercise, 'exercise'), muscle,
             inCell(weight, 'weight'), inCell(reps, 'reps'), inCell(unit, 'unit'),
-            statusCell(), actions
+            statusCell(false), actions
         );
     }
 
