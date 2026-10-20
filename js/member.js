@@ -708,7 +708,7 @@
             return;
         }
         d.prs.forEach((p) => {
-            list.append(el('li', `${p.exercise_name}: ${formatWeight(p.weight)} ${p.unit} x ${p.reps} (${p.date})`));
+            list.append(el('li', `${p.exercise_name}: ${U.formatWeight(p.weight)} ${p.unit} x ${p.reps} (${p.date})`));
         });
     }
 
