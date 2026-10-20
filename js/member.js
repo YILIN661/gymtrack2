@@ -415,8 +415,10 @@
         exercise: (a, b) => a.exercise_name.localeCompare(b.exercise_name) || b.date.localeCompare(a.date),
     };
 
-    function statusCell() {
-        return cell('Synced', 'status'); 
+    function statusCell(pending) {
+        const td = cell(pending ? 'Pending' : 'Synced', 'status');
+        td.classList.add(pending ? 'status-pending' : 'status-synced');
+        return td;
     }
 
     function buildRow(r) {
