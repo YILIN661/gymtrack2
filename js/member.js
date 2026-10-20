@@ -68,6 +68,10 @@
     };
 
      async function api(action, { method = 'GET', params = {}, body = null } = {}) {
+        if (!navigator.onLine) {
+            return { success: false, message: 'No connection to the server.', data: null, offline: true, reason: 'offline' };
+        }
+
         const url = new URL('API/api-member.php', window.location.href);
         url.searchParams.set('action', action);
         for (const [key, value] of Object.entries(params)) {
