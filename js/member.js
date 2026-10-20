@@ -448,17 +448,16 @@
         return tr;
     }
 
-    function renderHistory(data) {
-        state.rows = new Map(data.rows.map((r) => [r.id, r]));
-        $('history-body').replaceChildren(...data.rows.map(buildRow));
+    function renderHistory(data, pendingRows, loadedAt) {
+        const rows = [...pendingRows, ...data.rows];
+        state.rows = new Map(data.rows.filter((r) => !r.pending).map((r) => [r.id, r]));
+        $('history-body').replaceChildren(...rows.map(buildRow));
 
         const empty = $('empty-state');
-        empty.hidden = data.rows.length > 0;
+        empty.hidden = rows.length > 0;
         empty.textContent = filtersActive() ? 'No workouts match your filters.' : 'No workouts logged yet.';
 
-        $('last-updated').textContent = new Date().toLocaleString('en-PH', {
-            timeZone: 'Asia/Manila', dateStyle: 'medium', timeStyle: 'short',
-        });
+        $('last-updated').textContent = loadedAt ? formatTime(loadedAt.getTime ? loadedAt.getTime() : loadedAt) : 'never';
         renderPagination(data.page, data.total_pages);
     }
 
