@@ -303,6 +303,13 @@
         };
     }
 
+    function resetForm() {
+        $('log-form').reset();$('log-date').value = U.todayStr();
+        $('muscle-group').value = '';$('new-exercise-fields').hidden = true;
+        const hide = $('hide-exercise');
+        if (hide) hide.hidden = true;
+    }
+
     async function onLogSubmit(event) {
         event.preventDefault();                
         clearErrors();
