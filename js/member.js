@@ -397,6 +397,24 @@
         );
     }
 
+    function matchesFilters(r) {
+        const muscle = $('filter-muscle').value;
+        const from = $('filter-from').value;
+        const to = $('filter-to').value;
+        const q = $('search').value.trim().toLowerCase();
+        return (!muscle || r.muscle_group === muscle)
+            && (!from || r.date >= from)
+            && (!to || r.date <= to)
+            && (!q || r.exercise_name.toLowerCase().includes(q));
+    }
+
+    const SORT_FNS = {
+        newest: (a, b) => b.date.localeCompare(a.date),
+        oldest: (a, b) => a.date.localeCompare(b.date),
+        heaviest: (a, b) => U.toKg(b.weight, b.unit) - U.toKg(a.weight, a.unit),
+        exercise: (a, b) => a.exercise_name.localeCompare(b.exercise_name) || b.date.localeCompare(a.date),
+    };
+
     function statusCell() {
         return cell('Synced', 'status'); 
     }
