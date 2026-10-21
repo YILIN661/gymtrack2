@@ -6,7 +6,11 @@ const BASE = self.registration.scope;
 const PRECACHE = [
     './',
     'index.html',
+    'workout.html',
     'offline.html',
+    'css/offline.css',
+    'css/workout.css',
+    'manifest.json',
     'css/style.css',
     'js/idb.js',
     'js/pwa.js',
@@ -20,7 +24,6 @@ const PRECACHE = [
     'images/gym-3.png',
     'images/coach-1.png',
     'images/coach-2.png',
-    'images/coache-2.webp',
 ].map((path) => new URL(path, BASE).href);
 
 self.addEventListener('install', (event) => {
@@ -67,15 +70,22 @@ self.addEventListener('fetch', (event) => {
 
 async function pageNetworkFirst(request) {
     const cache = await caches.open(CACHE_VERSION);
+    const isWorkout = new URL(request.url).pathname.endsWith('/workout.html');
+
     try {
-        const response = await fetch(request);
-        if (response.ok) cache.put(request, response.clone());
+        const response = await fetch(request, { cache: 'no-store' });
+        if (response.status >= 500) throw new Error('Server error ' + response.status);
+        if (isWorkout && response.ok) {
+            cache.put(new URL('workout.html', BASE).href, response.clone());   
+        }
         return response;
     } catch (err) {
-        const cached = await cache.match(request, { ignoreSearch: true });
-        if (cached) return cached;
+        if (isWorkout) {
+            const saved = await cache.match(new URL('workout.html', BASE).href);
+            if (saved) return saved;
+        }
         const offline = await cache.match(new URL('offline.html', BASE).href);
-        return offline || Response.error();
+        return offline || new Response('You are offline.', { status: 503 });
     }
 }
 
