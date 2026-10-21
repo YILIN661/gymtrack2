@@ -1,8 +1,4 @@
-/* ==========================================================
-   GymTrack offline page — standalone stylesheet
-   Tokens and base rules are copied from css/style.css so this
-   file works on its own (no other stylesheet needed).
-   ========================================================== */
+@import url("https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Big+Shoulders+Display:wght@800;900&display=swap");
 
 :root {
     --bg: #000000;
@@ -12,8 +8,8 @@
     --muted: #a8a8a8;
     --accent: #e8ff5a;
     --ink: #0a0a0a;
-    --font: Rubik, system-ui, sans-serif;
-    --display: "Arial Black", Impact, sans-serif;
+    --font: Barlow, system-ui, sans-serif;
+    --display: "Big Shoulders Display", Impact, "Arial Narrow", sans-serif;
 }
 
 * {
@@ -70,15 +66,17 @@ p {
     color: var(--ink);
     border-radius: 14px 0 0 0;
     font-family: var(--display);
-    font-size: 32px;
+    font-size: 38px;
+    font-weight: 900;
 }
 
 h1 {
     margin-bottom: 16px;
     color: var(--text);
     font-family: var(--display);
-    font-size: clamp(40px, 9vw, 64px);
-    line-height: 1;
+    font-size: clamp(56px, 13vw, 96px);
+    font-weight: 900;
+    line-height: 0.95;
 }
 
 /* the markup calls this "red"; in this theme it is the accent */
@@ -109,7 +107,7 @@ h1 {
     padding: 14px 28px;
     border: none;
     border-radius: 999px;
-    font: 700 15px var(--font);
+    font: 700 16px var(--font);
     cursor: pointer;
 }
 
