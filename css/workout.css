@@ -64,7 +64,6 @@ h3 {
     outline-offset: 3px;
 }
 
-/* ---------- Nav ---------- */
 
 .site-nav {
     display: flex;
@@ -736,3 +735,4 @@ button:disabled {
         grid-template-columns: 1fr;
     }
 }
+
