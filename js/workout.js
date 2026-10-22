@@ -581,16 +581,17 @@
     }
 
     function init() {
-        // --- Added Global Exception Handlers ---
+
+        //  Added Global Exception Handlers
         window.addEventListener('unhandledrejection', function (event) {
             console.error('Unhandled Promise Rejection:', event.reason);
             setMessage('An unexpected error occurred. Please try again.', 'error');
         });
 
         window.addEventListener('error', function (event) {
-            console.error('Runtime Error:', event.message);
+        console.error('Runtime Error:', event.message);
         });
-        // ---------------------------------------
+        
 
         const today = GW.todayManila();
         form.elements.date.value = today;
