@@ -9,10 +9,10 @@ declare(strict_types=1);
  * 127.0.0.1 (not "localhost") forces a TCP connection so the port is honoured.
  */
 const DB_HOST = '127.0.0.1';
-const DB_PORT = 3306;
+const DB_PORT = 8889;
 const DB_NAME = 'gym_tracker';
 const DB_USER = 'root';
-const DB_PASS = '';
+const DB_PASS = 'root;
 
 const MEMBER_ID     = 1;          // the single "Member" row in the users table
 const MAX_WEIGHT_KG = 500;        // keep in step with MAX_WEIGHT_KG in js/Workouts.js

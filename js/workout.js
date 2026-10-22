@@ -28,8 +28,7 @@
     const $ = function (id) { return document.getElementById(id); };
     const form = $('log-form');
 
-    //  helpers
-
+    // helpers
 
     function el(tag, attrs, children) {
         const node = document.createElement(tag);
@@ -77,7 +76,6 @@
     function setNotice(text) {
         $('history-notice').textContent = text || '';
     }
-
 
     async function request(method, file, body, params) {
         let url = API + file;
@@ -138,7 +136,6 @@
         return saveQueue(loadQueue().filter(function (q) { return q.payload.client_uuid !== clientUuid; }));
     }
 
-    // Sends workouts that were saved while offline. The server ignores repeats of the same client_uuid.
     async function flushQueue() {
         if (flushing || !loadQueue().length) return;
         flushing = true;
@@ -153,7 +150,6 @@
                     await request('POST', 'workouts.php', next.payload);
                     sent++;
                 } catch (err) {
-                    // offline, unreadable reply or server fault: keep it and try again later
                     if (err.network || !err.status || err.status >= 500) break;
                     dropped++;
                 }
@@ -171,7 +167,7 @@
         }
     }
 
-    //  exercises
+    // exercises
 
     function fillExerciseOptions(select, selectedId, forForm) {
         select.textContent = '';
@@ -336,7 +332,7 @@
         renderHistory();
     }
 
-    //  filters + history
+    // filters + history
 
     function filterParams() {
         const params = { page: String(state.page), per_page: String(PER_PAGE), sort: $('filter-sort').value };
@@ -585,6 +581,17 @@
     }
 
     function init() {
+        // --- Added Global Exception Handlers ---
+        window.addEventListener('unhandledrejection', function (event) {
+            console.error('Unhandled Promise Rejection:', event.reason);
+            setMessage('An unexpected error occurred. Please try again.', 'error');
+        });
+
+        window.addEventListener('error', function (event) {
+            console.error('Runtime Error:', event.message);
+        });
+        // ---------------------------------------
+
         const today = GW.todayManila();
         form.elements.date.value = today;
         form.elements.date.max = today;
