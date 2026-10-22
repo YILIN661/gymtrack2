@@ -52,6 +52,8 @@
         };
     }
 
+    const SNAPSHOT_ROWS = 50;
+
     const state = {
         exercises: [],
         exerciseById: new Map(),
@@ -62,6 +64,35 @@
         historyRequest: 0,
         snapshotBusy: false,
     };
+
+    function withInfo(ex) {
+        const description = String(ex.description || U.exerciseInfo(ex.name) || '').trim();
+        return { ...ex, description };
+    }
+
+    function starterCatalog() {
+        return (U.STARTER_EXERCISES || []).map((ex) => withInfo({
+            id: ex.id,
+            name: ex.name,
+            muscle_group: ex.muscle_group,
+            description: ex.description,
+        }));
+    }
+
+    function matchesExerciseQuery(ex, query) {
+        if (!query) return true;
+        const q = query.trim().toLowerCase();
+        if (!q) return true;
+        return ex.name.toLowerCase().includes(q)
+            || String(ex.muscle_group || '').toLowerCase().includes(q)
+            || String(ex.description || '').toLowerCase().includes(q);
+    }
+
+    function infoText(ex) {
+        if (!ex) return '';
+        const group = U.capitalize(ex.muscle_group);
+        return ex.description ? group + ' — ' + ex.description : group;
+    }
 
      async function api(action, { method = 'GET', params = {}, body = null } = {}) {
         if (!navigator.onLine) {
@@ -163,11 +194,16 @@
     }
 
     function applyExercises(data) {
-        state.exercises = data.exercises;
-        state.muscleGroups = data.muscle_groups;
+        const incoming = Array.isArray(data.exercises) ? data.exercises : [];
+        state.exercises = (incoming.length ? incoming : starterCatalog()).map(withInfo);
+        state.muscleGroups = data.muscle_groups && data.muscle_groups.length
+            ? data.muscle_groups
+            : U.MUSCLE_GROUPS.slice();
         state.exerciseById = new Map(state.exercises.map((x) => [x.id, x]));
         fillExerciseSelect();
         fillMuscleSelects();
+        renderSearchExerciseInfo();
+        showSelectedExerciseInfo();
     }
 
     async function loadExercises() {
@@ -179,8 +215,8 @@
             if (cached) result = { success: true, data: cached.value };
         }
         if (!result.success) {
-            fillMuscleSelects();
-            setLogMessage(result.message, true);
+            applyExercises({ exercises: starterCatalog(), muscle_groups: U.MUSCLE_GROUPS.slice() });
+            setLogMessage(result.message + ' Showing the built-in exercise list.', true);
             return;
         }
         applyExercises(result.data);
@@ -188,11 +224,62 @@
 
     function fillExerciseSelect() {
         const select = $('exercise');
+        const query = $('exercise-search') ? $('exercise-search').value : '';
         const current = select.value;
-        select.replaceChildren(new Option('Choose an exercise', ''));
-        state.exercises.forEach((ex) => select.append(new Option(ex.name, String(ex.id))));
-        select.append(new Option('+ New exercise', 'new'));
+        const matches = state.exercises.filter((ex) => matchesExerciseQuery(ex, query));
+
+        const placeholder = query.trim() && matches.length === 0
+            ? 'No match — add a new exercise'
+            : 'Choose an exercise';
+        select.replaceChildren(new Option(placeholder, ''));
+        matches.forEach((ex) => {
+            const opt = new Option(ex.name, String(ex.id));
+            opt.title = infoText(ex);
+            select.append(opt);
+        });
+        if (!query.trim() || matches.length === 0) {
+            select.append(new Option('+ New exercise', 'new'));
+        }
         if ([...select.options].some((o) => o.value === current)) select.value = current;
+        else if (matches.length === 1) select.value = String(matches[0].id);
+        onExerciseChange();
+    }
+
+    function showSelectedExerciseInfo() {
+        const box = $('exercise-info');
+        if (!box) return;
+        const value = $('exercise').value;
+        const exercise = value && value !== 'new' ? state.exerciseById.get(Number(value)) : null;
+        const text = infoText(exercise);
+        box.textContent = text;
+        box.hidden = !text;
+    }
+
+    function renderSearchExerciseInfo() {
+        const box = $('exercise-match-info');
+        if (!box) return;
+        const q = $('search').value.trim();
+        box.replaceChildren();
+        if (!q) {
+            box.hidden = true;
+            return;
+        }
+        const matches = state.exercises.filter((ex) => matchesExerciseQuery(ex, q)).slice(0, 4);
+        if (matches.length === 0) {
+            box.hidden = true;
+            return;
+        }
+        matches.forEach((ex) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'exercise-match';
+            btn.dataset.id = String(ex.id);
+            const name = el('strong', ex.name);
+            const info = el('span', infoText(ex));
+            btn.append(name, info);
+            box.append(btn);
+        });
+        box.hidden = false;
     }
 
     function fillConstantSelects() {
@@ -222,6 +309,7 @@
         $('muscle-group').value = exercise ? U.capitalize(exercise.muscle_group) : '';
         const hide = $('hide-exercise');
         if (hide) hide.hidden = !(value && value !== 'new');
+        showSelectedExerciseInfo();
     }
 
     function setupHideExercise() {
@@ -305,6 +393,9 @@
         $('new-exercise-fields').hidden = true;
         const hide = $('hide-exercise');
         if (hide) hide.hidden = true;
+        if ($('exercise-search')) $('exercise-search').value = '';
+        fillExerciseSelect();
+        showSelectedExerciseInfo();
     }
 
     async function onLogSubmit(event) {
@@ -357,6 +448,9 @@
         $('log-date').value = todayPH();
         $('muscle-group').value = '';
         $('new-exercise-fields').hidden = true;
+        if ($('exercise-search')) $('exercise-search').value = '';
+        fillExerciseSelect();
+        showSelectedExerciseInfo();
         setLogMessage(result.data.new_pr ? 'Workout saved. New PR!' : 'Workout saved.', false);
 
         if (values.exercise === 'new') await loadExercises();  
@@ -546,7 +640,19 @@
     function onFilterChange() {
         state.page = 1;
         showNotice('', false);
+        renderSearchExerciseInfo();
         loadHistory();
+    }
+
+    function onExerciseMatchClick(event) {
+        const btn = event.target.closest('button.exercise-match');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        if ($('exercise-search')) $('exercise-search').value = '';
+        fillExerciseSelect();
+        $('exercise').value = id;
+        onExerciseChange();
+        $('log-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function input(type, value, field) {
@@ -711,7 +817,7 @@
 
     async function refreshAll() {
         await loadExercises();
-        await Promise.all([loadHistory(), loadProgress(), loadMembership()]);
+        await Promise.all([loadHistory(), loadProgress()]);
     }
 
     async function onSynced(event) {
@@ -729,9 +835,13 @@
         fillMuscleSelects();
 
         $('exercise').addEventListener('change', onExerciseChange);$('log-form').addEventListener('submit', onLogSubmit);
+        if ($('exercise-search')) {
+            $('exercise-search').addEventListener('input', debounce(fillExerciseSelect, 150));
+        }
         setupHideExercise();
 
         $('history-controls').addEventListener('change', (event) => { if (event.target.id !== 'search') onFilterChange(); });$('search').addEventListener('input', debounce(onFilterChange, 300));
+        if ($('exercise-match-info')) $('exercise-match-info').addEventListener('click', onExerciseMatchClick);
         $('history-body').addEventListener('click', onHistoryClick);$('pagination').addEventListener('click', onPaginationClick);
 
         window.addEventListener('gymtrack:synced', onSynced);
@@ -743,7 +853,6 @@
         await loadExercises();
         loadProgress();
         loadHistory();
-        loadMembership();
     }
     init();
 })();
