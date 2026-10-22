@@ -31,8 +31,9 @@
             <div class="panel" id="history-controls">
                 <h2>Filters</h2>
                 <label for="search">Search
-                    <input id="search" type="search" placeholder="Search exercise">
+                    <input id="search" type="search" placeholder="Search exercise" autocomplete="off">
                 </label>
+                <div id="exercise-match-info" class="exercise-match-info" hidden></div>
                 <label for="filter-muscle">Muscle group
                     <select id="filter-muscle"></select>
                 </label>
@@ -64,8 +65,10 @@
             <section class="panel">
                 <h2>Log a workout</h2>
                 <form class="log-form" id="log-form" novalidate>
-                    <label for="exercise">Exercise
+                    <label for="exercise-search">Exercise
+                        <input id="exercise-search" type="search" placeholder="Type to search exercises" autocomplete="off">
                         <select id="exercise" name="exercise"></select>
+                        <p class="exercise-info" id="exercise-info" hidden></p>
                         <span class="field-error" id="exercise-error"></span>
                     </label>
                     <label for="muscle-group">Muscle group
