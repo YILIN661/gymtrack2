@@ -9,17 +9,34 @@
         newest: 'Newest first',
         oldest: 'Oldest first',
         heaviest: 'Heaviest first',
-        az: 'Exercise A-Z'
+        exercise: 'Exercise A-Z'
     };
 
     var STARTER_EXERCISES = [
-        ['Bench Press', 'chest'], ['Incline Dumbbell Press', 'chest'], ['Push-Up', 'chest'],
-        ['Deadlift', 'back'], ['Pull-Up', 'back'], ['Barbell Row', 'back'],
-        ['Squat', 'legs'], ['Leg Press', 'legs'], ['Romanian Deadlift', 'legs'],
-        ['Overhead Press', 'shoulders'], ['Lateral Raise', 'shoulders'],
-        ['Bicep Curl', 'arms'], ['Tricep Pushdown', 'arms'],
-        ['Plank', 'core'], ['Cable Crunch', 'core']
+        { id: 1,  name: 'Bench Press',             muscle_group: 'chest',     description: 'Barbell press on a flat bench. Builds chest, front shoulders, and triceps.' },
+        { id: 2,  name: 'Incline Dumbbell Press',  muscle_group: 'chest',     description: 'Press dumbbells on an incline bench to target the upper chest.' },
+        { id: 3,  name: 'Push-up',                 muscle_group: 'chest',     description: 'Bodyweight press. Keep a straight line from head to heels.' },
+        { id: 4,  name: 'Deadlift',                muscle_group: 'back',      description: 'Lift a bar from the floor by driving through the legs and bracing the back.' },
+        { id: 5,  name: 'Lat Pulldown',            muscle_group: 'back',      description: 'Pull a cable bar to the chest to train the lats and upper back.' },
+        { id: 6,  name: 'Barbell Row',             muscle_group: 'back',      description: 'Hinge forward and row a barbell to the waist for mid-back thickness.' },
+        { id: 7,  name: 'Squat',                   muscle_group: 'legs',      description: 'Sit back and down with a bar on the shoulders, then stand up.' },
+        { id: 8,  name: 'Leg Press',               muscle_group: 'legs',      description: 'Press the sled with the legs. Keep the lower back against the pad.' },
+        { id: 9,  name: 'Lunges',                  muscle_group: 'legs',      description: 'Step forward and lower the back knee. Trains quads and glutes.' },
+        { id: 10, name: 'Overhead Press',          muscle_group: 'shoulders', description: 'Press a bar from the shoulders to overhead. Stand tall and brace.' },
+        { id: 11, name: 'Lateral Raise',           muscle_group: 'shoulders', description: 'Raise dumbbells out to the sides to hit the side delts.' },
+        { id: 12, name: 'Bicep Curl',              muscle_group: 'arms',      description: 'Curl the weight up without swinging. Squeeze at the top.' },
+        { id: 13, name: 'Tricep Pushdown',         muscle_group: 'arms',      description: 'Push a cable down until the elbows are straight. Keep elbows tucked.' },
+        { id: 14, name: 'Plank',                   muscle_group: 'core',      description: 'Hold a straight-body position on forearms or hands. Brace the core.' },
+        { id: 15, name: 'Crunch',                  muscle_group: 'core',      description: 'Curl the ribs toward the hips. Short range, controlled reps.' }
     ];
+
+    function exerciseInfo(name) {
+        var key = nameKey(name);
+        for (var i = 0; i < STARTER_EXERCISES.length; i++) {
+            if (nameKey(STARTER_EXERCISES[i].name) === key) return STARTER_EXERCISES[i].description;
+        }
+        return '';
+    }
 
     var KEYS = {
         exercises: 'gymtrack.exercises',
@@ -110,8 +127,10 @@
         UNITS: UNITS,
         SORTS: SORTS,
         MAX_WEIGHT_KG: MAX_WEIGHT_KG,
+        STARTER_EXERCISES: STARTER_EXERCISES,
         normName: normName,
         nameKey: nameKey,
+        exerciseInfo: exerciseInfo,
         todayStr: todayStr,
         isValidDate: isValidDate,
         toKg: toKg,
