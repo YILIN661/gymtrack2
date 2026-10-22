@@ -3,7 +3,7 @@
 const DB_HOST = 'localhost';
 const DB_NAME = 'gym_tracker';
 const DB_USER = 'root';
-const DB_PASS = 'root';
+const DB_PASS = '';
 
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
