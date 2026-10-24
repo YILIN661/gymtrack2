@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>You're offline | GymTrack</title>
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="stylesheet" href="css/offline.css">
+    <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#111111">
+    
+</head>
+<body class="member">
+    <main class="offline-box">
+        <span class="logo-mark">G</span>
+        <h1>You're <span class="red">offline</span></h1>
+        <p>This page isn't saved on your device yet. Your workouts are safe: anything you log offline
+           is stored on this device and sent automatically when the connection returns.</p>
+           <div class="offline-actions">
+            <a class="btn btn-red" href="workout.html">Log a workout</a>
+                </div>
+    </main>
+    <script src="js/idb.js"></script>
+    <script src="js/pwa.js"></script>
+    <script src="js/sync.js"></script>
+    <script>
+         async function serverIsBack() {
+            try {
+                await fetch('API/api-member.php?action=exercises', { cache: 'no-store' });
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        async function check() {
+            if (await serverIsBack()) {
+                window.location.reload();      // returns to the page they were trying to open
+            } else {
+                document.getElementById('status').textContent = 'Still offline. Trying again automatically.';
+            }
+        }
+
+        document.getElementById('retry').addEventListener('click', check);
+        window.addEventListener('online', check);
+        setInterval(check, 5000);
+    </script>
+    </script>
+</body>
+</html>
