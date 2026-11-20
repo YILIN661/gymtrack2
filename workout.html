@@ -4,64 +4,43 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Workout Log | INVINCIBLE FITNESS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="css/workout.css">
     <link rel="icon" type="image/png" href="images/logo.png?v=2">
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#111111">
+    <meta name="theme-color" content="#000000">
 </head>
 <body>
     <header class="site-nav">
-          <a class="logo" href="index.html" aria-label="Invincible Fitness home"><img class="logo-img" src="images/logo.png" alt="" width="75" height="65"><span class="logo-text">INVINCIBLE<br><small>FITNESS</small></span></a>
-        <nav class="nav-links">
+        <a class="logo" href="index.html" aria-label="Invincible Fitness home"><img class="logo-img" src="images/logo.png" alt="" width="75" height="65"><span class="logo-text">INVINCIBLE<br><small>FITNESS</small></span></a>
+        <nav class="nav-links" aria-label="Main">
             <a href="index.html">Home</a>
-            <a class="active" href="workout.html">Workout</a>
-            <a href="index.html#coaches">Coaches</a>
+            <a href="index.html#why">About us</a>
+            <a class="active" href="workout.html" aria-current="page">Workout</a>
+            <a href="index.html#plans">Plans</a>
             <a href="index.html#reviews">Reviews</a>
+            <a href="index.html#contact">Contact</a>
         </nav>
-        <a class="pill-button" href="#log-form">Log a Workout <span aria-hidden="true">&rarr;</span></a>
     </header>
 
     <section class="page-title">
-        <h1>Workout Log</h1>
-        <p>Log your lifts, filter your history and track your personal records.</p>
+        <div class="title-copy">
+            <h1>Workout log</h1>
+            <p>Log your lifts, filter your history and track your personal records.</p>
+        </div>
+        <p class="big-number"><span id="total-workouts">0</span> <small>days trained</small></p>
+    </section>
+
+    <section class="records">
+        <div class="wrap">
+            <h2 class="subtitle">Personal records</h2>
+            <ul class="pr-list" id="pr-list"></ul>
+        </div>
     </section>
 
     <div class="workout-layout">
         <aside class="sidebar">
-            <div class="panel" id="history-controls">
-                <h2>Filters</h2>
-                <label for="search">Search
-                    <input id="search" type="search" placeholder="Search exercise" autocomplete="off">
-                </label>
-                <div id="exercise-match-info" class="exercise-match-info" hidden></div>
-                <label for="filter-muscle">Muscle group
-                    <select id="filter-muscle"></select>
-                </label>
-                <label for="filter-from">From
-                    <input id="filter-from" type="date">
-                </label>
-                <label for="filter-to">To
-                    <input id="filter-to" type="date">
-                </label>
-                <label for="sort">Sort by
-                    <select id="sort">
-                        <option value="newest">Newest first</option>
-                        <option value="oldest">Oldest first</option>
-                        <option value="heaviest">Heaviest first</option>
-                        <option value="exercise">Exercise A-Z</option>
-                    </select>
-                </label>
-            </div>
-
-            <div class="panel">
-                <h2>Your Progress</h2>
-                <p class="big-number"><span id="total-workouts">0</span> <small>days trained</small></p>
-                <h3>Personal records</h3>
-                <ul class="pr-list" id="pr-list"></ul>
-            </div>
-        </aside>
-
-        <main class="content">
             <section class="panel">
                 <h2>Log a workout</h2>
                 <form class="log-form" id="log-form" novalidate>
@@ -109,6 +88,33 @@
                     <p class="log-message" id="log-message" role="status"></p>
                 </form>
             </section>
+        </aside>
+
+        <main class="content">
+            <div class="panel" id="history-controls">
+                <h2>Filters</h2>
+                <label for="search">Search
+                    <input id="search" type="search" placeholder="Search exercise" autocomplete="off">
+                </label>
+                <label for="filter-muscle">Muscle group
+                    <select id="filter-muscle"></select>
+                </label>
+                <label for="filter-from">From
+                    <input id="filter-from" type="date">
+                </label>
+                <label for="filter-to">To
+                    <input id="filter-to" type="date">
+                </label>
+                <label for="sort">Sort by
+                    <select id="sort">
+                        <option value="newest">Newest first</option>
+                        <option value="oldest">Oldest first</option>
+                        <option value="heaviest">Heaviest first</option>
+                        <option value="exercise">Exercise A-Z</option>
+                    </select>
+                </label>
+                <div id="exercise-match-info" class="exercise-match-info" hidden></div>
+            </div>
 
             <section class="panel">
                 <h2>History <small>Last updated: <span id="last-updated">-</span></small></h2>
@@ -134,11 +140,12 @@
             </section>
         </main>
     </div>
-    
+
     <script src="js/script.js"></script>
     <script src="js/Idb.js"></script>
     <script src="js/Workouts.js"></script>
     <script src="js/member.js"></script>
     <script src="js/Sync.js"></script>
-    <script src="js/pwa.js"></script>    
+    <script src="js/pwa.js"></script>
+</body>
 </html>
