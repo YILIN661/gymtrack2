@@ -4,101 +4,127 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>INVINCIBLE FITNESS</title>
+    <meta name="description" content="INVINCIBLE FITNESS: training, gym plans and a gym built around a healthier you.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="css/style.css">
     <link rel="icon" type="image/png" href="images/logo.png?v=2">
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#111111">
+    <meta name="theme-color" content="#000000">
 </head>
 <body>
 
     <header class="nav">
         <a class="logo" href="index.html" aria-label="Invincible Fitness home"><img class="logo-img" src="images/logo.png" alt="" width="75" height="65"><span class="logo-text">INVINCIBLE<br><small>FITNESS</small></span></a>
-        <nav class="nav-links">
-            <a class="active" href="index.html">Home</a>
+        <nav class="nav-links" aria-label="Main">
+            <a class="active" href="index.html" aria-current="page">Home</a>
+            <a href="#why">About us</a>
             <a href="workout.html">Workout</a>
-            <a href="#coaches">Coaches</a>
+            <a href="#plans">Plans</a>
             <a href="#reviews">Reviews</a>
+            <a href="#contact">Contact</a>
         </nav>
-        <a class="pill-button" href="workout.html">Log a Workout <span aria-hidden="true">&rarr;</span></a>
     </header>
 
     <section class="hero" id="home">
-        <p class="hero-tag">Live Your Best</p>
-        <h1 class="hero-word" aria-label="Life">
-            <span aria-hidden="true">L</span>
-            <span aria-hidden="true">I</span>
-            <span aria-hidden="true">F</span>
-            <span aria-hidden="true">E</span>
-        </h1>
-        <img class="hero-figure" src="images/frontpageimage.png" alt="Bodybuilder flexing both arms">
-        <div class="hero-bottom">
+        <div class="hero-text">
+            <h1>
+                <span class="hero-tag">Live your best</span>
+                <span class="hero-word">Life</span>
+            </h1>
             <div class="hero-copy">
                 <p>At INVINCIBLE FITNESS, we believe that fitness is not just a destination; it's a journey towards a healthier you.</p>
-                <a class="pill-button" href="workout.html">Start Training <span aria-hidden="true">&rarr;</span></a>
+                <a class="btn" href="workout.html">Start training</a>
             </div>
+        </div>
+        <div class="hero-visual">
+            <img class="hero-figure" src="images/frontpageimage.png" alt="Bodybuilder flexing both arms">
+        </div>
     </section>
 
     <section class="section" id="why">
-        <div class="section-head center">
-            <h2>Why Choose <span class="accent">Us</span></h2>
-            <p>Exercise is defined as any physical activity that makes your muscles work and requires your body to burn calories.</p>
-        </div>
-        <div class="why-grid">
-            <div class="benefits" id="benefits"></div>
-            <div class="photo-grid">
-                <div class="photo"><img src="images/gym-2.png" alt="Gym photo 2"></div>
-                <div class="photo"><img src="images/gym-3.png" alt="Gym photo 3"></div>
-                <div class="photo"><img src="images/gym-1.png" alt="Gym photo 1"></div>
+        <div class="wrap">
+            <div class="section-head">
+                <h2 class="title">Why choose us</h2>
+                <p>Exercise is defined as any physical activity that makes your muscles work and requires your body to burn calories.</p>
+            </div>
+            <div class="why-grid">
+                <div class="benefits" id="benefits"></div>
+                <div class="photo-grid">
+                    <div class="photo"><img src="images/gym-2.png" alt="Inside the gym" loading="lazy"></div>
+                    <div class="photo"><img src="images/gym-3.png" alt="Gym equipment" loading="lazy"></div>
+                    <div class="photo"><img src="images/gym-1.png" alt="Training area" loading="lazy"></div>
+                </div>
             </div>
         </div>
     </section>
 
-    <section class="section coaches" id="coaches">
-        <div class="photo-pair">
-            <div class="photo"><img src="images/coach-1.png" alt="Coach 1"></div>
-            <div class="photo"><img src="images/coach-2.png" alt="Coach 2"></div>
-        </div>
-        <div class="coach-text">
-            <p class="eyebrow">Are you looking for a Mentor?</p>
-            <h2>Coaches</h2>
-            <p>Stronger version of yourself. We are dedicated to empowering you on this transformative journey with our state-of-the-art facilities, regardless of your fitness level or goals.</p>
-            <a class="pill-button" href="#coaches">Explore More <span aria-hidden="true">&rarr;</span></a>
+    <section class="section" id="plans">
+        <div class="wrap">
+            <div class="section-head">
+                <h2 class="title">Gym plans</h2>
+                <p>Pay month to month, or commit for the year and pay less overall.</p>
+            </div>
+            <div class="plans-grid">
+                <article class="plan">
+                    <h3>Monthly</h3>
+                    <p>Pay month to month.</p>
+                    <div class="plan-price">Rs. 5,000 <small>/ month</small></div>
+                    <ul>
+                        <li>Full gym floor access</li>
+                        <li>Free weights, machines and cardio</li>
+                        <li>Locker rooms</li>
+                    </ul>
+                    <a class="btn" href="#contact">Join monthly</a>
+                </article>
+                <article class="plan plan-yearly">
+                    <h3>Yearly</h3>
+                    <p>Pay once, train all year.</p>
+                    <div class="plan-price">Rs. 50,000 <small>/ year</small></div>
+                    <ul>
+                        <li>Everything in the monthly plan</li>
+                        <li>Two months free compared with monthly</li>
+                        <li>One payment, no monthly renewals</li>
+                    </ul>
+                    <a class="btn" href="#contact">Join yearly</a>
+                </article>
+            </div>
         </div>
     </section>
 
     <section class="section" id="reviews">
-        <div class="row-head">
-            <div>
-                <p class="eyebrow">Reviews</p>
-                <h2 class="upper">Your Opinions</h2>
+        <div class="wrap">
+            <div class="row-head">
+                <h2 class="title">Your opinions</h2>
+                <button class="btn btn-ghost" id="add-review" type="button">Write a review</button>
             </div>
-            <button class="pill-button" id="add-review">+ Your Opinions</button>
-        </div>
-        <div class="review-area">
-            <div class="review-track" id="review-track"></div>
-            <div class="arrows">
-                <button class="arrow" id="prev" aria-label="Previous review">&larr;</button>
-                <button class="arrow" id="next" aria-label="Next review">&rarr;</button>
+            <div class="review-area">
+                <div class="review-track" id="review-track"></div>
+                <div class="arrows">
+                    <button class="arrow" id="prev" aria-label="Previous review">&larr;</button>
+                    <button class="arrow" id="next" aria-label="Next review">&rarr;</button>
+                </div>
             </div>
         </div>
     </section>
 
-    <footer class="footer">
+    <footer class="footer" id="contact">
         <div class="call">
-            <p>Call Us Now</p>
-            <strong> +67 123 456 7891</strong>
+            <p>Call us now</p>
+            <strong><a href="tel:+671234567891">+67 123 456 7891</a></strong>
         </div>
         <div class="footer-links">
             <div>
                 <b>INVINCIBLE FITNESS</b>
-                <span>invinciblefitness@gmail.com</span>
+                <a href="mailto:invinciblefitness@gmail.com">invinciblefitness@gmail.com</a>
             </div>
             <div>
-                <b>Quick Links</b>
+                <b>Quick links</b>
                 <a href="index.html">Home</a>
                 <a href="workout.html">Workout</a>
-                <a href="#why">About Us</a>
-                <a href="#reviews">Contact</a>
+                <a href="#why">About us</a>
+                <a href="#plans">Plans</a>
+                <a href="#contact">Contact</a>
             </div>
             <div>
                 <b>Branches</b>
