@@ -75,7 +75,7 @@
                         <li>Free weights, machines and cardio</li>
                         <li>Locker rooms</li>
                     </ul>
-                    <a class="btn" href="#contact">Join monthly</a>
+                    <a class="btn" href="login.html#register" data-join>Join monthly</a>
                 </article>
                 <article class="plan plan-yearly">
                     <h3>Yearly</h3>
@@ -86,7 +86,7 @@
                         <li>Two months free compared with monthly</li>
                         <li>One payment, no monthly renewals</li>
                     </ul>
-                    <a class="btn" href="#contact">Join yearly</a>
+                    <a class="btn" href="login.html#register" data-join>Join yearly</a>
                 </article>
             </div>
         </div>
@@ -137,6 +137,65 @@
         <p class="copy">&copy; 2026 INVINCIBLE FITNESS. All rights reserved.</p>
     </footer>
 
+    <dialog class="modal" id="plan-modal" aria-labelledby="plan-modal-title">
+        <div class="modal-box">
+            <button class="modal-close" type="button" aria-label="Close" data-close>&times;</button>
+            <h2 class="modal-title" id="plan-modal-title">Join</h2>
+            <div class="modal-price" id="plan-modal-price"></div>
+
+            <div id="plan-view-choose">
+                <ul class="modal-list" id="plan-modal-list"></ul>
+                <p class="modal-note">Create a member account to get started. Your gym ID is issued as soon as you register.</p>
+                <div class="modal-actions">
+                    <a class="btn" href="login.html#register" autofocus>Create account</a>
+                    <a class="btn btn-ghost" href="login.html">I already have an account</a>
+                </div>
+            </div>
+
+            <form id="plan-view-form" novalidate hidden>
+                <p class="modal-as">Signed in as <b id="av-as"></b></p>
+                <div class="field">
+                    <label for="av-id">Gym ID</label>
+                    <input id="av-id" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="IF-AB123" aria-describedby="av-id-hint av-id-error">
+                    <p class="field-hint" id="av-id-hint">Taken from your account.</p>
+                    <p class="field-error" id="av-id-error" aria-live="polite"></p>
+                </div>
+                <div class="field-row">
+                    <div class="field">
+                        <label for="av-method">Payment method</label>
+                        <select id="av-method" aria-describedby="av-method-error">
+                            <option value="">Choose one</option>
+                            <option>Cash at branch</option>
+                            <option>Card</option>
+                            <option>Bank transfer</option>
+                        </select>
+                        <p class="field-error" id="av-method-error" aria-live="polite"></p>
+                    </div>
+                    <div class="field">
+                        <label for="av-amount">Amount</label>
+                        <input id="av-amount" type="text" readonly>
+                        <p class="field-error"></p>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="av-date">Date of availing</label>
+                    <input id="av-date" type="date" aria-describedby="av-date-error">
+                    <p class="field-error" id="av-date-error" aria-live="polite"></p>
+                </div>
+                <p class="modal-msg" id="av-msg" role="alert"></p>
+                <button class="btn" type="submit">Confirm and record</button>
+            </form>
+
+            <div id="plan-view-done" hidden>
+                <p class="modal-note">Your plan is recorded. Keep this reference for your records.</p>
+                <p class="modal-ref" id="plan-ref"></p>
+                <dl class="modal-summary" id="plan-summary"></dl>
+                <button class="btn" type="button" data-close>Done</button>
+            </div>
+        </div>
+    </dialog>
+
     <script src="js/script.js"></script>
+    <script src="js/plans.js"></script>
 </body>
 </html>
