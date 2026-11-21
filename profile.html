@@ -50,7 +50,7 @@
                 </aside>
 
                 <section class="profile-main">
-                    <div class="plan-now" id="plan-now"></div>
+                    <div class="plan-now" id="plan-now" tabindex="-1" aria-live="polite"></div>
 
                     <a class="tile" href="workout.html">
                         <span class="tile-title">Workout log</span>
@@ -59,10 +59,24 @@
 
                     <h3 class="history-title">Plan history</h3>
                     <ul class="history" id="history"></ul>
+                    <p class="history-empty" id="history-empty" hidden>Plans you join will be listed here.</p>
                 </section>
             </div>
         </div>
     </main>
+
+    <dialog class="modal" id="cancel-modal" aria-labelledby="cancel-title">
+        <div class="modal-box">
+            <button class="modal-close" type="button" aria-label="Close" data-close>&times;</button>
+            <h2 class="modal-title" id="cancel-title">Cancel plan?</h2>
+            <p class="modal-note" id="cancel-copy"></p>
+            <p class="modal-msg" id="cancel-msg" role="alert"></p>
+            <div class="modal-actions">
+                <button class="btn" type="button" data-close autofocus>Keep my plan</button>
+                <button class="btn btn-danger" type="button" id="cancel-confirm">Yes, cancel plan</button>
+            </div>
+        </div>
+    </dialog>
 
     <script src="js/account.js"></script>
     <script src="js/profile.js"></script>

@@ -57,36 +57,106 @@
     }
     paintPhoto();
 
-    /* ---------- plan and history ---------- */
-
-    var mine = readJSON(PLANS, []).filter(function (r) { return r.gymId === me.id; })
-        .sort(function (a, b) { return a.recordedAt < b.recordedAt ? 1 : -1; });
+    /* ---------- plan, history and cancelling ---------- */
 
     var now = $('plan-now');
-    if (mine.length) {
-        var latest = mine[0];
-        now.append(
-            el('p', 'plan-label', 'Current plan'),
-            el('h2', 'plan-name', latest.plan),
-            el('p', 'plan-meta', latest.amount + ' \u00b7 ' + (latest.startDate > todayStr() ? 'starts ' : 'started ') + prettyDate(latest.startDate))
-        );
-    } else {
-        now.classList.add('empty');
-        var link = el('a', 'btn', 'See plans');
-        link.href = 'index.html#plans';
-        now.append(el('p', 'plan-label', 'Current plan'), el('h2', 'plan-name', 'No plan yet'), el('p', 'plan-meta', 'Pick a plan and it will show up here.'), link);
+    var history = $('history');
+    var cancelModal = $('cancel-modal');
+    var target = null;   // the plan shown on the "Current plan" card
+
+    function isActive(record) { return record.status !== 'cancelled'; }
+
+    function myPlans() {
+        return readJSON(PLANS, []).filter(function (r) { return r.gymId === me.id; })
+            .sort(function (a, b) { return a.recordedAt < b.recordedAt ? 1 : -1; });
     }
 
-    var history = $('history');
-    if (mine.length) {
+    function dayOf(iso) {
+        return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function renderPlans() {
+        var mine = myPlans();
+        var active = mine.filter(isActive);
+        var cancelled = mine.filter(function (r) { return !isActive(r); })
+            .sort(function (a, b) { return a.cancelledAt < b.cancelledAt ? 1 : -1; })[0];
+
+        now.textContent = '';
+        now.className = 'plan-now';
+        target = active[0] || null;
+
+        if (target) {
+            var cancel = el('button', 'btn btn-cancel', 'Cancel plan');
+            cancel.type = 'button';
+            cancel.addEventListener('click', openCancel);
+            now.append(
+                el('p', 'plan-label', 'Current plan'),
+                el('h2', 'plan-name', target.plan),
+                el('p', 'plan-meta', target.amount + ' \u00b7 ' + (target.startDate > todayStr() ? 'starts ' : 'started ') + prettyDate(target.startDate)),
+                cancel
+            );
+        } else {
+            now.classList.add('empty');
+            var link = el('a', 'btn', 'See plans');
+            link.href = 'index.html#plans';
+            now.append(
+                el('p', 'plan-label', 'Current plan'),
+                el('h2', 'plan-name', cancelled ? 'No active plan' : 'No plan yet'),
+                el('p', 'plan-meta', cancelled ? 'Your ' + cancelled.plan + ' plan was cancelled on ' + dayOf(cancelled.cancelledAt) + '.' : 'Pick a plan and it will show up here.'),
+                link
+            );
+        }
+
+        history.textContent = '';
         mine.forEach(function (r) {
-            var li = el('li');
-            li.append(el('span', 'ref', r.ref + ' \u00b7 ' + r.plan), el('span', 'when', prettyDate(r.startDate)));
+            var li = el('li', isActive(r) ? '' : 'is-cancelled');
+            var when = el('span', 'when');
+            when.append(prettyDate(r.startDate), el('span', 'chip ' + (isActive(r) ? 'on' : 'off'), isActive(r) ? 'Active' : 'Cancelled'));
+            li.append(el('span', 'ref', r.ref + ' \u00b7 ' + r.plan), when);
             history.append(li);
         });
-    } else {
-        history.replaceWith(el('p', 'history-empty', 'Plans you join will be listed here.'));
+        history.hidden = !mine.length;
+        $('history-empty').hidden = mine.length > 0;
     }
+
+    function cancelPlan() {
+        var records = readJSON(PLANS, []);
+        var record = records.filter(function (r) { return target && r.ref === target.ref; })[0];
+        if (!record) return false;
+        record.status = 'cancelled';
+        record.cancelledAt = new Date().toISOString();
+        try { localStorage.setItem(PLANS, JSON.stringify(records)); } catch (e) { return false; }
+        return true;
+    }
+
+    function openCancel() {
+        if (!target) return;
+        var question = 'Cancel your ' + target.plan + ' plan?';
+        var detail = target.plan + ' \u00b7 ' + target.amount + '. It will be marked as cancelled in your records. You can join again whenever you like.';
+        if (typeof cancelModal.showModal !== 'function') {   // very old browsers: plain confirm box
+            if (window.confirm(question + '\n\n' + detail) && cancelPlan()) { renderPlans(); now.focus(); }
+            return;
+        }
+        $('cancel-title').textContent = question;
+        $('cancel-copy').textContent = detail;
+        $('cancel-msg').textContent = '';
+        cancelModal.showModal();
+    }
+
+    $('cancel-confirm').addEventListener('click', function () {
+        if (!cancelPlan()) {
+            $('cancel-msg').textContent = 'We couldn\u2019t save this on your device. Please try again.';
+            return;
+        }
+        cancelModal.close();
+        renderPlans();
+        now.focus();   // the button that opened the dialog is gone, so keep focus on the card
+    });
+
+    cancelModal.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { cancelModal.close(); }); });
+    cancelModal.addEventListener('click', function (event) { if (event.target === cancelModal) cancelModal.close(); });
+
+    renderPlans();
 
     /* ---------- photo upload ---------- */
 

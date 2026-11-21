@@ -29,6 +29,11 @@
 .plan-now.empty p { color: var(--muted); }
 .plan-now.empty .btn { background: var(--accent); border-color: var(--accent); color: var(--ink); }
 
+.plan-now .btn-cancel { background: transparent; color: var(--ink); border-color: var(--ink); }
+.plan-now .btn-cancel:hover { background: var(--ink); border-color: var(--ink); color: var(--accent); }
+.btn-danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+.btn-danger:hover { background: var(--danger); border-color: var(--danger); color: var(--ink); }
+
 .tile { display: block; margin-bottom: 36px; padding: 20px 24px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
 .tile:hover { border-color: var(--accent); }
 .tile-title { display: block; font-size: 1.125rem; font-weight: 600; }
@@ -38,9 +43,15 @@
 .history { list-style: none; border-top: 1px solid var(--line); }
 .history li { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .history .ref { font-weight: 600; }
-.history .when { color: var(--muted); white-space: nowrap; }
+.history .when { display: flex; align-items: center; gap: 12px; color: var(--muted); white-space: nowrap; }
+.history .is-cancelled .ref { color: var(--muted); }
+.chip { padding: 2px 10px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; font-weight: 600; }
+.chip.on { color: var(--accent); border-color: var(--accent); }
+.chip.off { color: var(--muted); }
 .history-empty { padding: 14px 0; border-top: 1px solid var(--line); }
 
 @media (max-width: 900px) {
     .profile-grid { grid-template-columns: 1fr; }
 }
+
+#cancel-modal .modal-title { margin-bottom: 14px; font-size: clamp(2rem, 1.6rem + 1.6vw, 2.5rem); }
