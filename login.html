@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Log in | INVINCIBLE FITNESS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="css/login.css">
+    <link rel="icon" type="image/png" href="images/logo.png?v=2">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#000000">
+</head>
+<body class="auth-page">
+    <main class="auth">
+        <div class="shell">
+            <section class="intro">
+                <div class="logo"><img class="logo-img" src="images/logo.png" alt="" width="75" height="65"><span class="logo-text">INVINCIBLE<br><small>FITNESS</small></span></div>
+                <div class="intro-copy">
+                    <h1 id="intro-title">Welcome back</h1>
+                    <p id="intro-copy">Log in with your gym ID to track your lifts and personal records.</p>
+                </div>
+            </section>
+
+        <section class="card" aria-label="Account">
+            <div class="tabs" id="tabs" role="tablist" aria-label="Log in or register">
+                <button class="tab" id="tab-login" role="tab" type="button" aria-controls="panel-login" aria-selected="true">Log in</button>
+                <button class="tab" id="tab-register" role="tab" type="button" aria-controls="panel-register" aria-selected="false" tabindex="-1">Register</button>
+            </div>
+
+            <div id="panel-login" role="tabpanel" aria-labelledby="tab-login">
+                <form id="login-form" novalidate>
+                    <div class="field">
+                        <label for="login-id">Gym ID</label>
+                        <input id="login-id" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="IF-AB123" aria-describedby="login-id-hint login-id-error">
+                        <p class="hint" id="login-id-hint">Case-sensitive</p>
+                        <p class="error" id="login-id-error" aria-live="polite"></p>
+                    </div>
+                    <div class="field">
+                        <label for="login-pw">Password</label>
+                        <div class="pw">
+                            <input id="login-pw" type="password" autocomplete="current-password" aria-describedby="login-pw-error">
+                            <button class="toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+                        </div>
+                        <p class="error" id="login-pw-error" aria-live="polite"></p>
+                    </div>
+                    <label class="check"><input id="remember" type="checkbox"> Keep me signed in</label>
+                    <p class="msg" id="login-msg" role="alert"></p>
+                    <button class="submit" type="submit" data-label="Log in" data-busy="Logging in…">Log in</button>
+                    <p class="switch">New here? <button class="link" type="button" data-go="register">Create an account</button></p>
+                </form>
+            </div>
+
+            <div id="panel-register" role="tabpanel" aria-labelledby="tab-register" hidden>
+                <form id="register-form" novalidate>
+                    <div class="row2">
+                        <div class="field">
+                            <label for="reg-name">Full name</label>
+                            <input id="reg-name" type="text" autocomplete="name" aria-describedby="reg-name-error">
+                            <p class="error" id="reg-name-error" aria-live="polite"></p>
+                        </div>
+                        <div class="field">
+                            <label for="reg-email">Email</label>
+                            <input id="reg-email" type="email" autocomplete="email" aria-describedby="reg-email-error">
+                            <p class="error" id="reg-email-error" aria-live="polite"></p>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="reg-branch">Home branch</label>
+                        <select id="reg-branch" aria-describedby="reg-branch-error">
+                            <option value="">Choose a branch</option>
+                            <option>Galle</option>
+                            <option>Kurunduwaththa</option>
+                            <option>Kottawa</option>
+                            <option>Mathara</option>
+                        </select>
+                        <p class="error" id="reg-branch-error" aria-live="polite"></p>
+                    </div>
+                    <div class="row2">
+                        <div class="field">
+                            <label for="reg-pw">Password</label>
+                            <div class="pw">
+                                <input id="reg-pw" type="password" autocomplete="new-password" aria-describedby="reg-pw-hint reg-pw-error">
+                                <button class="toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+                            </div>
+                            <p class="error" id="reg-pw-error" aria-live="polite"></p>
+                        </div>
+                        <div class="field">
+                            <label for="reg-confirm">Confirm password</label>
+                            <input id="reg-confirm" type="password" autocomplete="new-password" aria-describedby="reg-confirm-error">
+                            <p class="error" id="reg-confirm-error" aria-live="polite"></p>
+                        </div>
+                    </div>
+                    <div class="meter" id="meter" data-level="0" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                    <p class="hint" id="reg-pw-hint">8+ characters with upper case, lower case and a number. <span id="meter-label"></span></p>
+                    <p class="msg" id="reg-msg" role="alert"></p>
+                    <button class="submit" type="submit" data-label="Create account" data-busy="Creating account…">Create account</button>
+                    <p class="switch">Already a member? <button class="link" type="button" data-go="login">Log in</button></p>
+                </form>
+            </div>
+
+            <div id="panel-done" hidden>
+                <div class="pass">
+                    <p class="pass-label">Your gym ID</p>
+                    <p class="done-id" id="done-id"></p>
+                    <p class="pass-meta"><span id="done-name"></span> &middot; <span id="done-branch"></span></p>
+                </div>
+                <p class="hint">Save this gym ID. You need it, exactly as written, every time you log in.</p>
+                <button class="ghost" id="copy-id" type="button">Copy ID</button>
+                <button class="submit" id="to-login" type="button">Continue to log in</button>
+            </div>
+        </section>
+        </div>
+    </main>
+
+    <script src="js/auth.js"></script>
+</body>
+</html>
