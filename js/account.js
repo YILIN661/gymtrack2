@@ -1,7 +1,13 @@
 /* Header account button, shared by every page.
    Logged out: a "Log in" link. Logged in: the member's photo (or initials)
    and first name, linking to profile.html. Reads the session written by the
-   login page ('if_auth_session' in localStorage or sessionStorage). */
+   login page ('if_auth_session' in localStorage or sessionStorage).
+
+   Also:
+   - adds class "signed-in" to <html>; the stylesheet hides [data-members-only]
+     links (e.g. Workout) until then
+   - [data-login-href] links point there while logged out
+   - <html data-requires-login> pages send logged-out visitors to login.html */
 (function () {
     'use strict';
 
@@ -45,9 +51,16 @@
     }
 
     function render() {
+        var me = current();
+        document.documentElement.classList.toggle('signed-in', Boolean(me));
+
+        document.querySelectorAll('[data-login-href]').forEach(function (link) {
+            if (!link.dataset.hrefIn) link.dataset.hrefIn = link.getAttribute('href');
+            link.setAttribute('href', me ? link.dataset.hrefIn : link.dataset.loginHref);
+        });
+
         var slot = document.getElementById('account');
         if (!slot) return;
-        var me = current();
         slot.textContent = '';
 
         if (!me) {
@@ -75,5 +88,11 @@
 
     window.addEventListener('storage', render);   // another tab logged in/out or changed the photo
     window.IFAccount = { current: current, initials: initials, paintAvatar: paintAvatar, refresh: render, logOut: logOut, MEMBERS: MEMBERS };
-    render();
+
+    // runs as soon as the script loads, even from <head>, so protected pages redirect before they show anything
+    document.documentElement.classList.toggle('signed-in', Boolean(current()));
+    if (document.documentElement.hasAttribute('data-requires-login') && !current()) location.replace('login.html');
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render);
+    else render();
 })();

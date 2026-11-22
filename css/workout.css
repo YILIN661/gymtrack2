@@ -14,6 +14,7 @@
     --display: "Big Shoulders Display", Impact, "Arial Narrow", sans-serif;
     --radius: 3px;
     --gutter: clamp(20px, 5vw, 60px);
+    --nav-h: 80px;
     --max: 1320px;
     color-scheme: dark;
 
@@ -29,7 +30,8 @@
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
+html { scroll-padding-top: var(--nav-h); -webkit-text-size-adjust: 100%; }
+html:not(.signed-in) [data-members-only] { display: none; }
 
 body {
     padding-bottom: 72px; /* room for the sync bar */
@@ -47,9 +49,9 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
 
 /* ---------- Nav (same as the home page) ---------- */
 
-.site-nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 26px var(--gutter); }
+.site-nav { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 14px var(--gutter); background: var(--bg); border-bottom: 1px solid var(--line); }
 .logo { display: flex; align-items: center; gap: 12px; }
-.logo-img { height: 52px; width: auto; }
+.logo-img { height: 44px; width: auto; }
 .logo-text { font-family: var(--display); font-size: 1.5rem; font-weight: 900; line-height: 0.92; letter-spacing: 0.05em; }
 .logo-text small { display: block; margin-top: 2px; color: var(--accent); font-size: 0.62em; letter-spacing: 0.4em; }
 
@@ -136,7 +138,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
     padding: clamp(32px, 4vw, 56px) var(--gutter) 80px;
 }
 
-.sidebar { position: sticky; top: 24px; }
+.sidebar { position: sticky; top: calc(var(--nav-h) + 16px); }
 .content { min-width: 0; display: flex; flex-direction: column; gap: 24px; }
 
 .panel { padding: 28px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
@@ -390,13 +392,15 @@ body > :not(script, noscript, .site-nav, .page-title, .records, .workout-layout)
 }
 
 @media (max-width: 900px) {
-    .site-nav { flex-wrap: wrap; row-gap: 8px; padding: 16px var(--gutter) 12px; }
-    .logo-img { height: 42px; }
-    .logo-text { font-size: 1.25rem; }
+    :root { --nav-h: 104px; }
+    .site-nav { flex-wrap: wrap; row-gap: 6px; padding: 10px var(--gutter); }
+    .logo-img { height: 36px; }
+    .logo-text { font-size: 1.15rem; }
     .nav-links { order: 3; flex: 1 0 100%; flex-wrap: wrap; gap: 4px 22px; }
 }
 
 @media (max-width: 520px) {
+    :root { --nav-h: 132px; }
     .nav-links { gap: 4px 18px; font-size: 14px; }
 }
 
