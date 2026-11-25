@@ -151,7 +151,9 @@ ALTER TABLE `users`
 ALTER TABLE `workout_logs`
   MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
-
+--
+-- Constraints for dumped tables
+--
 
 --
 -- Constraints for table `exercises`
@@ -170,75 +172,3 @@ COMMIT;
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
-
-
-/* Sample Data Query
-USE gym_tracker;
-
--- The member to add logs for: the first user in the table (your "Member")
-SET @member = (SELECT id FROM users ORDER BY id LIMIT 1);
-
--- Exercise IDs, looked up by name
-SET @bench    = (SELECT id FROM exercises WHERE name = 'Bench Press');
-SET @squat    = (SELECT id FROM exercises WHERE name = 'Squat');
-SET @deadlift = (SELECT id FROM exercises WHERE name = 'Deadlift');
-SET @ohp      = (SELECT id FROM exercises WHERE name = 'Overhead Press');
-SET @curl     = (SELECT id FROM exercises WHERE name = 'Bicep Curl');
-SET @pulldown = (SELECT id FROM exercises WHERE name = 'Lat Pulldown');
-SET @row      = (SELECT id FROM exercises WHERE name = 'Barbell Row');
-SET @legpress = (SELECT id FROM exercises WHERE name = 'Leg Press');
-SET @lunges   = (SELECT id FROM exercises WHERE name = 'Lunges');
-SET @pushdown = (SELECT id FROM exercises WHERE name = 'Tricep Pushdown');
-SET @lateral  = (SELECT id FROM exercises WHERE name = 'Lateral Raise');
-
-INSERT INTO workout_logs (member_id, exercise_id, workout_date, weight, reps, unit) VALUES
--- Bench Press: steady progress, one entry in lb, and an 80 kg PR
-(@member, @bench, DATE_SUB(CURDATE(), INTERVAL 28 DAY),  60.00, 10, 'kg'),
-(@member, @bench, DATE_SUB(CURDATE(), INTERVAL 24 DAY),  62.50,  8, 'kg'),
-(@member, @bench, DATE_SUB(CURDATE(), INTERVAL 21 DAY),  65.00,  8, 'kg'),
-(@member, @bench, DATE_SUB(CURDATE(), INTERVAL 17 DAY),  67.50,  6, 'kg'),
-(@member, @bench, DATE_SUB(CURDATE(), INTERVAL 14 DAY),  70.00,  6, 'kg'),
-(@member, @bench, DATE_SUB(CURDATE(), INTERVAL 10 DAY), 135.00,  8, 'lb'),
-(@member, @bench, DATE_SUB(CURDATE(), INTERVAL 7 DAY),   72.50,  5, 'kg'),
-(@member, @bench, DATE_SUB(CURDATE(), INTERVAL 3 DAY),   75.00,  5, 'kg'),
-(@member, @bench, DATE_SUB(CURDATE(), INTERVAL 1 DAY),   80.00,  3, 'kg'),
-
--- Squat
-(@member, @squat, DATE_SUB(CURDATE(), INTERVAL 26 DAY),  80.00, 10, 'kg'),
-(@member, @squat, DATE_SUB(CURDATE(), INTERVAL 19 DAY),  90.00,  8, 'kg'),
-(@member, @squat, DATE_SUB(CURDATE(), INTERVAL 12 DAY), 100.00,  6, 'kg'),
-(@member, @squat, DATE_SUB(CURDATE(), INTERVAL 5 DAY),  110.00,  5, 'kg'),
-(@member, @squat, CURDATE(),                            112.50,  5, 'kg'),
-
--- Deadlift
-(@member, @deadlift, DATE_SUB(CURDATE(), INTERVAL 26 DAY), 100.00, 8, 'kg'),
-(@member, @deadlift, DATE_SUB(CURDATE(), INTERVAL 19 DAY), 110.00, 6, 'kg'),
-(@member, @deadlift, DATE_SUB(CURDATE(), INTERVAL 12 DAY), 120.00, 5, 'kg'),
-(@member, @deadlift, DATE_SUB(CURDATE(), INTERVAL 5 DAY),  130.00, 5, 'kg'),
-
--- Overhead Press
-(@member, @ohp, DATE_SUB(CURDATE(), INTERVAL 24 DAY), 30.00, 10, 'kg'),
-(@member, @ohp, DATE_SUB(CURDATE(), INTERVAL 17 DAY), 32.50,  8, 'kg'),
-(@member, @ohp, DATE_SUB(CURDATE(), INTERVAL 10 DAY), 35.00,  8, 'kg'),
-(@member, @ohp, DATE_SUB(CURDATE(), INTERVAL 3 DAY),  37.50,  6, 'kg'),
-
--- Bicep Curl
-(@member, @curl, DATE_SUB(CURDATE(), INTERVAL 21 DAY), 15.00, 12, 'kg'),
-(@member, @curl, DATE_SUB(CURDATE(), INTERVAL 14 DAY), 17.50, 10, 'kg'),
-(@member, @curl, DATE_SUB(CURDATE(), INTERVAL 7 DAY),  20.00, 10, 'kg'),
-(@member, @curl, CURDATE(),                            20.00, 12, 'kg'),
-
--- Back, legs, and arms variety
-(@member, @pulldown, DATE_SUB(CURDATE(), INTERVAL 19 DAY), 50.00, 10, 'kg'),
-(@member, @pulldown, DATE_SUB(CURDATE(), INTERVAL 12 DAY), 55.00, 10, 'kg'),
-(@member, @pulldown, DATE_SUB(CURDATE(), INTERVAL 5 DAY),  60.00,  8, 'kg'),
-(@member, @row,      DATE_SUB(CURDATE(), INTERVAL 12 DAY), 60.00, 10, 'kg'),
-(@member, @row,      DATE_SUB(CURDATE(), INTERVAL 5 DAY),  65.00,  8, 'kg'),
-(@member, @legpress, DATE_SUB(CURDATE(), INTERVAL 9 DAY), 120.00, 12, 'kg'),
-(@member, @legpress, DATE_SUB(CURDATE(), INTERVAL 2 DAY), 140.00, 10, 'kg'),
-(@member, @lunges,   DATE_SUB(CURDATE(), INTERVAL 9 DAY),  20.00, 12, 'kg'),
-(@member, @pushdown, DATE_SUB(CURDATE(), INTERVAL 7 DAY),  25.00, 12, 'kg'),
-(@member, @pushdown, DATE_SUB(CURDATE(), INTERVAL 2 DAY),  27.50, 12, 'kg'),
-(@member, @lateral,  DATE_SUB(CURDATE(), INTERVAL 10 DAY),  8.00, 15, 'kg'),
-(@member, @lateral,  DATE_SUB(CURDATE(), INTERVAL 3 DAY),  10.00, 12, 'kg');
-*/
