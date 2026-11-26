@@ -74,47 +74,44 @@ switch ($action) {
         json_response(true, 'Account created.', ['id' => $gymId, 'name' => $name, 'branch' => $branch], 201);
 
 
-    // POST { username (gym ID), password, remember }
+     // POST { username (gym ID), password, remember }
     case 'login':
         $in       = json_input();
         $username = clean_str($in['username'] ?? '');   // trimmed, never case-folded
         $password = (string) ($in['password'] ?? '');   // used exactly as typed
         $remember = !empty($in['remember']);
 
-
         if ($username === '' || $password === '') {
             json_response(false, 'Enter your gym ID and password.', null, 422);
         }
 
-
         $stmt = $db->prepare(
-            'SELECT id, name, role, password_hash, is_active, must_change_password FROM users WHERE username = ?'
+            'SELECT id, username, name, email, branch, role, password_hash, is_active, must_change_password
+             FROM users WHERE username = ?'
         );
         $stmt->bind_param('s', $username);
         $stmt->execute();
-        $stmt->bind_result($id, $name, $role, $hash, $active, $mustChange);
+        $stmt->bind_result($id, $gymId, $name, $email, $branch, $role, $hash, $active, $mustChange);
         $found = $stmt->fetch();
         $stmt->close();
 
-
         // Unknown IDs are checked against a dummy hash so the response time is the same
         $valid = password_verify($password, $found ? $hash : '$2y$10$.vGA1O9wmRjrwAVXD98HNOgsNpDczlqm3Jq7KnEd1rVAGv3Fykk1a');
-
 
         // One message for every failure, so nobody can tell whether a gym ID exists
         if (!$found || !$active || !$valid) {
             json_response(false, 'Gym ID or password is incorrect. Both are case-sensitive.', null, 401);
         }
 
-
         login_user((int) $id, $role, $remember);
         json_response(true, 'Logged in.', [
+            'id'                   => $gymId,
             'name'                 => $name,
+            'email'                => $email,
+            'branch'               => $branch,
             'role'                 => $role,
             'must_change_password' => (bool) $mustChange,
         ]);
-
-
     // POST
     case 'logout':
         destroy_session();
