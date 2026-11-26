@@ -1,12 +1,12 @@
 <?php
-// Authentication API: login, logout, me, change_password
+// Authentication API: register, login, logout, me, change_password
 require __DIR__ . '/../includes/config.php';
 
 
 $action = $_GET['action'] ?? '';
 
 
-if (in_array($action, ['login', 'logout', 'change_password'], true) && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+if (in_array($action, ['register', 'login', 'logout', 'change_password'], true) && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_response(false, 'Use POST for this action.', null, 405);
 }
 
@@ -14,15 +14,76 @@ if (in_array($action, ['login', 'logout', 'change_password'], true) && $_SERVER[
 switch ($action) {
 
 
-    // POST { username, password }
+    // POST { name, email, branch, password, confirm }
+    case 'register':
+        $in      = json_input();
+        $name    = clean_str($in['name'] ?? '');
+        $email   = clean_str($in['email'] ?? '');
+        $branch  = clean_str($in['branch'] ?? '');
+        $pw      = (string) ($in['password'] ?? '');
+        $confirm = (string) ($in['confirm'] ?? '');
+
+
+        $errors = [];
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 100) {
+            $errors['name'] = 'Enter your full name.';
+        }
+        if (!preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/', $email) || strlen($email) > 254) {
+            $errors['email'] = 'Enter a valid email address.';
+        } else {
+            $stmt = $db->prepare('SELECT 1 FROM users WHERE email = ?');
+            $stmt->bind_param('s', $email);
+            $stmt->execute();
+            $taken = (bool) $stmt->fetch();
+            $stmt->close();
+            if ($taken) $errors['email'] = 'An account with this email already exists.';
+        }
+        if ($branch === '' || mb_strlen($branch) > 100) {
+            $errors['branch'] = 'Choose your home branch.';
+        }
+        if (($msg = password_error($pw)) !== '') {
+            $errors['password'] = $msg;
+        }
+        if ($confirm === '')          $errors['confirm'] = 'Confirm your password.';
+        elseif ($confirm !== $pw)     $errors['confirm'] = 'Passwords do not match.';
+
+
+        if ($errors) {
+            json_response(false, 'Please fix the highlighted fields.', ['errors' => $errors], 422);
+        }
+
+
+        $gymId = new_gym_id();
+        $hash  = password_hash($pw, PASSWORD_DEFAULT);
+
+
+        try {
+            $stmt = $db->prepare('INSERT INTO users (username, name, email, branch, password_hash) VALUES (?, ?, ?, ?, ?)');
+            $stmt->bind_param('sssss', $gymId, $name, $email, $branch, $hash);
+            $stmt->execute();
+            $stmt->close();
+        } catch (mysqli_sql_exception $e) {
+            if ($e->getCode() === 1062) {       // two people registered the same email at the same moment
+                json_response(false, 'Please fix the highlighted fields.',
+                    ['errors' => ['email' => 'An account with this email already exists.']], 422);
+            }
+            throw $e;
+        }
+
+
+        json_response(true, 'Account created.', ['id' => $gymId, 'name' => $name, 'branch' => $branch], 201);
+
+
+    // POST { username (gym ID), password, remember }
     case 'login':
         $in       = json_input();
-        $username = strtolower(clean_str($in['username'] ?? ''));
-        $password = (string) ($in['password'] ?? '');
+        $username = clean_str($in['username'] ?? '');   // trimmed, never case-folded
+        $password = (string) ($in['password'] ?? '');   // used exactly as typed
+        $remember = !empty($in['remember']);
 
 
         if ($username === '' || $password === '') {
-            json_response(false, 'Enter your username and password.', null, 422);
+            json_response(false, 'Enter your gym ID and password.', null, 422);
         }
 
 
@@ -36,13 +97,17 @@ switch ($action) {
         $stmt->close();
 
 
-        // One message for every failure, so nobody can tell whether a username exists
-        if (!$found || !$active || !password_verify($password, $hash)) {
-            json_response(false, 'Invalid username or password.', null, 401);
+        // Unknown IDs are checked against a dummy hash so the response time is the same
+        $valid = password_verify($password, $found ? $hash : '$2y$10$.vGA1O9wmRjrwAVXD98HNOgsNpDczlqm3Jq7KnEd1rVAGv3Fykk1a');
+
+
+        // One message for every failure, so nobody can tell whether a gym ID exists
+        if (!$found || !$active || !$valid) {
+            json_response(false, 'Gym ID or password is incorrect. Both are case-sensitive.', null, 401);
         }
 
 
-        login_user((int) $id, $role);
+        login_user((int) $id, $role, $remember);
         json_response(true, 'Logged in.', [
             'name'                 => $name,
             'role'                 => $role,
@@ -87,7 +152,7 @@ switch ($action) {
 
         $errors = [];
         if (!password_verify($old, $hash))   $errors['current_password'] = 'Current password is incorrect.';
-        if (strlen($new) < 8)                $errors['new_password'] = 'New password must be at least 8 characters.';
+        if (($msg = password_error($new)) !== '') $errors['new_password'] = $msg;
         elseif ($new === $old)               $errors['new_password'] = 'Choose a different password.';
         if ($errors) {
             json_response(false, 'Please fix the highlighted fields.', ['errors' => $errors], 422);
