@@ -49,6 +49,38 @@ function today_ph(): string
  
  
 // ---------------------------------------------------------------
+// Validation and gym IDs
+// ---------------------------------------------------------------
+function password_error(string $v): string
+{
+    if (strlen($v) < 8)               return 'Use at least 8 characters.';
+    if (!preg_match('/[a-z]/', $v))   return 'Add a lowercase letter.';
+    if (!preg_match('/[A-Z]/', $v))   return 'Add an uppercase letter.';
+    if (!preg_match('/\d/', $v))      return 'Add a number.';
+    return '';
+}
+ 
+// Gym ID like IF-7K2QX, no look-alike characters (0/O, 1/I)
+function new_gym_id(): string
+{
+    global $db;
+    $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    do {
+        $id = 'IF-';
+        for ($i = 0; $i < 5; $i++) {
+            $id .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
+        $stmt = $db->prepare('SELECT 1 FROM users WHERE username = ?');
+        $stmt->bind_param('s', $id);
+        $stmt->execute();
+        $exists = (bool) $stmt->fetch();
+        $stmt->close();
+    } while ($exists);
+    return $id;
+}
+ 
+ 
+// ---------------------------------------------------------------
 // Session handling
 // ---------------------------------------------------------------
  
@@ -79,11 +111,23 @@ function destroy_session(): void
 }
  
 // Called once, right after the password is verified
-function login_user(int $id, string $role): void
+function login_user(int $id, string $role, bool $remember = false): void
 {
     start_session();
     session_regenerate_id(true);                  // new session ID at login blocks session fixation
     $_SESSION = ['user_id' => $id, 'role' => $role, 'login_at' => time(), 'last_activity' => time()];
+ 
+    if ($remember) {                              // "Keep me logged in": cookie survives closing the browser
+        $p = session_get_cookie_params();
+        setcookie(session_name(), session_id(), [
+            'expires'  => time() + SESSION_MAX_SECONDS,
+            'path'     => $p['path'],
+            'domain'   => $p['domain'],
+            'secure'   => $p['secure'],
+            'httponly' => $p['httponly'],
+            'samesite' => $p['samesite'],
+        ]);
+    }
 }
  
 // 'none' (not logged in), 'expired' (timed out) or 'ok'
@@ -155,14 +199,3 @@ function guard_page(string $role): array
     }
     return $u;
 }
- 
-
-
-
-
-
-
-
-
-
-
