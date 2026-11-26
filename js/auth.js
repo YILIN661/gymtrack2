@@ -2,7 +2,9 @@
     'use strict';
 
     const API = 'API/api-auth.php';
-    const HOME = 'index.html';
+    const HOME = 'profile.html';          // where members land after logging in
+    const MEMBERS = 'if_auth_members';    // same storage keys account.js reads
+    const SESSION = 'if_auth_session';
     const $ = (sel) => document.querySelector(sel);
 
     /* ---------- backend ---------- */
@@ -19,6 +21,22 @@
             if (json && typeof json.success === 'boolean') return json;
         } catch { /* network error or non-JSON reply */ }
         return { success: false, message: 'Could not reach the server. Please try again.', data: null };
+    }
+
+    /* ---------- browser session (read by account.js and profile.js) ---------- */
+
+    function saveSession(d, remember) {
+        let members = {};
+        try { members = JSON.parse(localStorage.getItem(MEMBERS)) || {}; } catch { /* start fresh */ }
+
+        // merge, so a saved avatar isn't wiped
+        members[d.id] = Object.assign({}, members[d.id], { name: d.name, email: d.email, branch: d.branch });
+        localStorage.setItem(MEMBERS, JSON.stringify(members));
+
+        // clear both first: account.js checks localStorage before sessionStorage
+        localStorage.removeItem(SESSION);
+        sessionStorage.removeItem(SESSION);
+        (remember ? localStorage : sessionStorage).setItem(SESSION, JSON.stringify({ id: d.id }));
     }
 
     /* ---------- validation (instant feedback; the server checks again) ---------- */
@@ -169,7 +187,8 @@
             return;
         }
 
-        setMessage(message, 'success', `Welcome back, ${result.data.name.split(' ')[0]}. Taking you home…`);
+        saveSession(result.data, $('#remember').checked);
+        setMessage(message, 'success', `Welcome back, ${result.data.name.split(' ')[0]}. Taking you to your profile…`);
         setTimeout(() => location.replace(HOME), 700);
     });
 
