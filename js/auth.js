@@ -1,40 +1,27 @@
 (() => {
     'use strict';
 
-    const MEMBERS = 'if_auth_members';
-    const SESSION = 'if_auth_session';
+    const API = 'API/api-auth.php';
     const HOME = 'index.html';
     const $ = (sel) => document.querySelector(sel);
-    const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 
-    /* ---------- storage and hashing ---------- */
+    /* ---------- backend ---------- */
 
-    const readMembers = () => {
-        try { return JSON.parse(localStorage.getItem(MEMBERS)) || {}; } catch { return {}; }
-    };
-    const writeMembers = (members) => localStorage.setItem(MEMBERS, JSON.stringify(members));
-
-    const enc = new TextEncoder();
-    const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-    const randomHex = (bytes) => hex(crypto.getRandomValues(new Uint8Array(bytes)));
-
-    async function hash(password, salt) {
-        const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
-        const bits = await crypto.subtle.deriveBits(
-            { name: 'PBKDF2', salt: enc.encode(salt), iterations: 100000, hash: 'SHA-256' }, key, 256);
-        return hex(bits);
+    async function api(action, body) {
+        try {
+            const res = await fetch(`${API}?action=${action}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify(body)
+            });
+            const json = await res.json();
+            if (json && typeof json.success === 'boolean') return json;
+        } catch { /* network error or non-JSON reply */ }
+        return { success: false, message: 'Could not reach the server. Please try again.', data: null };
     }
 
-    const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    function newGymId(members) {
-        let id;
-        do {
-            id = 'IF-' + [...crypto.getRandomValues(new Uint8Array(5))].map((n) => ALPHABET[n % ALPHABET.length]).join('');
-        } while (own(members, id));
-        return id;
-    }
-
-    /* ---------- validation ---------- */
+    /* ---------- validation (instant feedback; the server checks again) ---------- */
 
     const passwordError = (v) => {
         if (v.length < 8) return 'Use at least 8 characters.';
@@ -44,25 +31,24 @@
         return '';
     };
 
-    const emailTaken = (v) => Object.values(readMembers()).some((m) => m.email.toLowerCase() === v.trim().toLowerCase());
-
     const rules = {
         'login-id': (v) => (v.trim() ? '' : 'Enter your gym ID.'),
         'login-pw': (v) => (v ? '' : 'Enter your password.'),
         'reg-name': (v) => (v.trim().length >= 2 ? '' : 'Enter your full name.'),
-        'reg-email': (v) => {
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim())) return 'Enter a valid email address.';
-            return emailTaken(v) ? 'An account with this email already exists.' : '';
-        },
+        'reg-email': (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : 'Enter a valid email address.'),
         'reg-branch': (v) => (v ? '' : 'Choose your home branch.'),
         'reg-pw': passwordError,
         'reg-confirm': (v) => (!v ? 'Confirm your password.' : v === $('#reg-pw').value ? '' : 'Passwords do not match.')
     };
 
-    function check(input) {
-        const message = rules[input.id](input.value);
+    function setError(input, message) {
         input.setAttribute('aria-invalid', message ? 'true' : 'false');
         input.closest('.field').querySelector('.error').textContent = message;
+    }
+
+    function check(input) {
+        const message = rules[input.id](input.value);
+        setError(input, message);
         return !message;
     }
 
@@ -71,6 +57,21 @@
         const failed = inputs.filter((el) => { el.dataset.touched = '1'; return !check(el); });
         if (failed.length) failed[0].focus();
         return !failed.length;
+    }
+
+    // Server field names -> form inputs
+    const FIELD_IDS = { name: 'reg-name', email: 'reg-email', branch: 'reg-branch', password: 'reg-pw', confirm: 'reg-confirm' };
+
+    function showFieldErrors(errors) {
+        let first = null;
+        Object.entries(errors).forEach(([field, message]) => {
+            const input = $('#' + FIELD_IDS[field]);
+            if (!input) return;
+            input.dataset.touched = '1';
+            setError(input, message);
+            first = first || input;
+        });
+        if (first) first.focus();
     }
 
     document.querySelectorAll('input, select').forEach((el) => {
@@ -96,8 +97,6 @@
 
     const setMessage = (el, type, text) => { el.className = text ? `msg ${type}` : 'msg'; el.textContent = text; };
     const setBusy = (btn, busy) => { btn.disabled = busy; btn.textContent = busy ? btn.dataset.busy : btn.dataset.label; };
-    const secure = () => Boolean(window.crypto && crypto.subtle);
-    const SECURE_MSG = 'This page needs a secure connection (https or localhost) to protect your password.';
 
     document.querySelectorAll('.toggle').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -155,25 +154,22 @@
         const button = form.querySelector('.submit');
         setMessage(message, '', '');
         if (!checkForm(form)) return;
-        if (!secure()) return setMessage(message, 'error', SECURE_MSG);
 
         setBusy(button, true);
-        const id = $('#login-id').value.trim();    // trimmed, never case-folded
-        const password = $('#login-pw').value;     // used exactly as typed
-        const members = readMembers();
-        const member = own(members, id) ? members[id] : null;
-        const attempt = await hash(password, member ? member.salt : 'no-such-member');
+        const result = await api('login', {
+            username: $('#login-id').value.trim(),   // trimmed, never case-folded
+            password: $('#login-pw').value,          // used exactly as typed
+            remember: $('#remember').checked
+        });
 
-        if (!member || attempt !== member.hash) {
+        if (!result.success) {
             setBusy(button, false);
-            setMessage(message, 'error', 'Gym ID or password is incorrect. Both are case-sensitive.');
+            setMessage(message, 'error', result.message);
             $('#login-pw').select();
             return;
         }
 
-        const store = $('#remember').checked ? localStorage : sessionStorage;
-        store.setItem(SESSION, JSON.stringify({ id, name: member.name, at: Date.now() }));
-        setMessage(message, 'success', `Welcome back, ${member.name.split(' ')[0]}. Taking you home…`);
+        setMessage(message, 'success', `Welcome back, ${result.data.name.split(' ')[0]}. Taking you home…`);
         setTimeout(() => location.replace(HOME), 700);
     });
 
@@ -186,30 +182,29 @@
         const button = form.querySelector('.submit');
         setMessage(message, '', '');
         if (!checkForm(form)) return;
-        if (!secure()) return setMessage(message, 'error', SECURE_MSG);
 
-        const members = readMembers();
-        const email = $('#reg-email').value.trim();
         setBusy(button, true);
-        const id = newGymId(members);
-        const salt = randomHex(16);
-        members[id] = {
+        const result = await api('register', {
             name: $('#reg-name').value.trim(),
-            email,
+            email: $('#reg-email').value.trim(),
             branch: $('#reg-branch').value,
-            salt,
-            hash: await hash($('#reg-pw').value, salt),
-            created: Date.now()
-        };
-        writeMembers(members);
+            password: $('#reg-pw').value,
+            confirm: $('#reg-confirm').value
+        });
+        setBusy(button, false);
+
+        if (!result.success) {
+            if (result.data && result.data.errors) showFieldErrors(result.data.errors);
+            else setMessage(message, 'error', result.message);
+            return;
+        }
 
         form.reset();
         form.querySelectorAll('[data-touched]').forEach((el) => delete el.dataset.touched);
         updateMeter('');
-        setBusy(button, false);
-        $('#done-id').textContent = id;
-        $('#done-name').textContent = members[id].name;
-        $('#done-branch').textContent = members[id].branch;
+        $('#done-id').textContent = result.data.id;
+        $('#done-name').textContent = result.data.name;
+        $('#done-branch').textContent = result.data.branch;
         show('done');
     });
 
