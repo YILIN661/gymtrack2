@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#000000">
+    <title>Admin | INVINCIBLE FITNESS</title>
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="icon" type="image/png" href="images/logo.png?v=2">
+</head>
+<body class="adminpage">
+
+    <!-- Login gate: shown until an admin is signed in -->
+    <main class="gate" id="gate">
+        <div class="gate-card">
+            <a class="logo" href="index.html" aria-label="Invincible Fitness home"><img class="logo-img" src="images/logo.png" alt="" width="75" height="65"><span class="logo-text">INVINCIBLE<br><small>FITNESS</small></span></a>
+            <h1>Admin</h1>
+            <p>Sign in with your admin account to manage members, memberships and workouts.</p>
+            <form id="login-form" novalidate>
+                <div class="msg" id="login-msg" role="alert"></div>
+                <label>Username
+                    <input id="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="admin">
+                </label>
+                <label>Password
+                    <input id="passcode" type="password" autocomplete="current-password">
+                </label>
+                <button class="pill-button" id="login-button" type="submit">Log in</button>
+            </form>
+            <a class="back-link" href="index.html">&larr; Back to the website</a>
+        </div>
+    </main>
+
+    <!-- Dashboard: shown after login -->
+    <div id="app" hidden>
+
+        <header class="site-nav">
+            <a class="logo" href="index.html" aria-label="Invincible Fitness home"><img class="logo-img" src="images/logo.png" alt="" width="75" height="65"><span class="logo-text">INVINCIBLE<br><small>FITNESS</small></span></a>
+            <nav class="nav-links">
+                <a class="active" href="#overview">Overview</a>
+                <a href="#members">Members</a>
+                <a href="index.html">Website</a>
+            </nav>
+            <button class="pill-button small ghost" id="logout" type="button">Log out</button>
+        </header>
+
+        <section class="page-title" id="overview">
+            <div class="title-copy">
+                <h1>Admin</h1>
+                <p>Add members, change their plans and status, and fix their workout logs.</p>
+            </div>
+            <div class="big-number"><span id="stat-total">0</span><small>members</small></div>
+        </section>
+
+        <div class="wrap">
+
+            <section class="stats" aria-label="Membership numbers">
+                <div class="stat">
+                    <div class="stat-label">Active</div>
+                    <div class="stat-value" id="stat-active">0</div>
+                    <p class="stat-note">Paid and not suspended</p>
+                </div>
+                <div class="stat warn">
+                    <div class="stat-label">Expiring soon</div>
+                    <div class="stat-value" id="stat-expiring">0</div>
+                    <p class="stat-note">Ending in the next 7 days</p>
+                </div>
+                <div class="stat bad">
+                    <div class="stat-label">Expired</div>
+                    <div class="stat-value" id="stat-expired">0</div>
+                    <p class="stat-note">Plan has ended</p>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">New this month</div>
+                    <div class="stat-value" id="stat-new">0</div>
+                    <p class="stat-note">Joined since the 1st</p>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Workouts logged</div>
+                    <div class="stat-value" id="stat-workouts">0</div>
+                    <p class="stat-note">Across all members</p>
+                </div>
+            </section>
+
+            <section class="insights">
+                <div class="panel">
+                    <h2>Members by branch</h2>
+                    <ul class="bars" id="branch-bars"></ul>
+                </div>
+                <div class="panel">
+                    <h2>Ending this week</h2>
+                    <ul class="soon" id="soon-list"></ul>
+                    <p class="muted-note" id="soon-empty" hidden>Nobody&rsquo;s plan ends in the next 7 days.</p>
+                </div>
+            </section>
+
+            <section class="panel" id="members">
+                <h2>Members <button class="pill-button small" id="add-member" type="button">Add member</button></h2>
+
+                <div class="notice" id="notice" role="status"></div>
+
+                <div class="filters">
+                    <label>Search
+                        <input id="f-search" type="search" placeholder="Name, gym ID or email" autocomplete="off">
+                    </label>
+                    <label>Branch
+                        <select id="f-branch"></select>
+                    </label>
+                    <label>Status
+                        <select id="f-status"></select>
+                    </label>
+                    <label>Sort by
+                        <select id="f-sort"></select>
+                    </label>
+                </div>
+
+                <div class="table-wrap">
+                    <table id="member-table">
+                        <thead>
+                            <tr>
+                                <th>Gym ID</th>
+                                <th>Member</th>
+                                <th>Branch</th>
+                                <th>Plan</th>
+                                <th>Ends</th>
+                                <th>Status</th>
+                                <th>Workouts</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="member-body"></tbody>
+                    </table>
+                </div>
+                <div class="empty-state" id="empty-state" hidden>No members yet. Add the first one.</div>
+                <div class="pagination" id="pagination"></div>
+            </section>
+
+        </div>
+    </div>
+
+    <!-- Add / edit a member and their membership -->
+    <dialog class="modal" id="member-modal" aria-labelledby="member-title">
+        <div class="modal-box">
+            <button class="modal-close" type="button" aria-label="Close" data-close>&times;</button>
+            <h2 class="modal-title" id="member-title">Add member</h2>
+            <p class="modal-note" id="member-id-note" hidden></p>
+            <form id="member-form" novalidate>
+                <label>Full name
+                    <input id="m-name" type="text" maxlength="100" autocomplete="off">
+                    <span class="field-error" id="m-name-error"></span>
+                </label>
+                <label>Email
+                    <input id="m-email" type="email" maxlength="120" autocomplete="off">
+                    <span class="field-error" id="m-email-error"></span>
+                </label>
+                <div class="row2">
+                    <label>Branch
+                        <select id="m-branch"></select>
+                        <span class="field-error" id="m-branch-error"></span>
+                    </label>
+                    <label>Plan
+                        <select id="m-plan">
+                            <option value="">No plan</option>
+                            <option value="monthly">Monthly</option>
+                            <option value="yearly">Yearly</option>
+                        </select>
+                        <span class="field-error" id="m-plan-error"></span>
+                    </label>
+                </div>
+                <label>Membership ends
+                    <input id="m-expires" type="date">
+                    <span class="field-error" id="m-expires-error"></span>
+                </label>
+                <label class="check">
+                    <input id="m-suspended" type="checkbox">
+                    Suspended (the member cannot log in)
+                </label>
+                <p class="modal-msg" id="member-msg" role="alert"></p>
+                <div class="modal-actions">
+                    <button class="pill-button small ghost" type="button" data-close>Cancel</button>
+                    <button class="pill-button small" id="member-save" type="submit">Save member</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <!-- Renew a membership -->
+    <dialog class="modal" id="renew-modal" aria-labelledby="renew-title">
+        <div class="modal-box">
+            <button class="modal-close" type="button" aria-label="Close" data-close>&times;</button>
+            <h2 class="modal-title" id="renew-title">Renew membership</h2>
+            <p class="modal-note" id="renew-copy"></p>
+            <label>Plan
+                <select id="r-plan">
+                    <option value="monthly">Monthly (+1 month)</option>
+                    <option value="yearly">Yearly (+1 year)</option>
+                </select>
+            </label>
+            <p class="modal-msg" id="renew-msg" role="alert"></p>
+            <div class="modal-actions">
+                <button class="pill-button small ghost" type="button" data-close>Cancel</button>
+                <button class="pill-button small" id="renew-confirm" type="button">Renew</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Delete a member -->
+    <dialog class="modal" id="delete-modal" aria-labelledby="delete-title">
+        <div class="modal-box">
+            <button class="modal-close" type="button" aria-label="Close" data-close>&times;</button>
+            <h2 class="modal-title" id="delete-title">Delete member?</h2>
+            <p class="modal-note" id="delete-copy"></p>
+            <p class="modal-msg" id="delete-msg" role="alert"></p>
+            <div class="modal-actions">
+                <button class="pill-button small ghost" type="button" data-close>Keep member</button>
+                <button class="pill-button small danger" id="delete-confirm" type="button">Delete</button>
+            </div>
+        </div>
+    </dialog>
+
+    <script src="js/admin.js"></script>
+</body>
+</html>
