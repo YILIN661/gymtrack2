@@ -69,9 +69,12 @@
     }
 
     // ---------------------------------------------------------------
-    // Router 
+    // Router
     // ---------------------------------------------------------------
     $action = $_GET["action"] ?? "";
+
+    // Stops with a 401 / 403 JSON reply unless a member is logged in
+    $memberId = require_login('member');
 
     switch ($action) {
         case "exercises":
@@ -79,23 +82,23 @@
             break;
 
         case "list":
-            action_list(MEMBER_ID);
+            action_list($memberId);
             break;
 
         case "create":
-            action_create(MEMBER_ID);
+            action_create($memberId);
             break;
 
         case "update":
-            action_update(MEMBER_ID);
+            action_update($memberId);
             break;
 
         case "delete":
-            action_delete(MEMBER_ID);
+            action_delete($memberId);
             break;
 
         case "progress":
-            action_progress(MEMBER_ID);
+            action_progress($memberId);
             break;
 
         default:
@@ -436,7 +439,7 @@
                 json_response(false, "Invalid client ID.", null, 422);
             }
 
-            $stmt = run("SELECT id FROM workout_logs WHERE client_uuid = ?", "s", [$uuid]);
+            $stmt = run("SELECT id FROM workout_logs WHERE client_uuid = ? AND member_id = ?", "si", [$uuid, $memberId]);
             $stmt->bind_result($oldId);
             $already = $stmt->fetch();
             $stmt->close();
