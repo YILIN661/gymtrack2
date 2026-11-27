@@ -155,10 +155,10 @@ function session_user(): array
     if ($state !== 'ok') return ['state' => $state];
  
     $id = (int) $_SESSION['user_id'];
-    $stmt = $db->prepare('SELECT name, role, is_active, must_change_password FROM users WHERE id = ?');
+    $stmt = $db->prepare('SELECT name, role, is_active FROM users WHERE id = ?');
     $stmt->bind_param('i', $id);
     $stmt->execute();
-    $stmt->bind_result($name, $role, $active, $mustChange);
+    $stmt->bind_result($name, $role, $active);
     $found = $stmt->fetch();
     $stmt->close();
  
@@ -167,13 +167,12 @@ function session_user(): array
         return ['state' => 'none'];
     }
     session_write_close();                        // release the session lock so parallel requests do not wait
-    return ['state' => 'ok', 'id' => $id, 'name' => $name, 'role' => $role, 'must_change' => (bool) $mustChange];
+    return ['state' => 'ok', 'id' => $id, 'name' => $name, 'role' => $role];
 }
  
 // For API files: returns the user's ID, or stops with a 401 / 403 JSON reply.
 //   $role = 'member' | 'admin' | null (any role)
-//   $allowPasswordChange = true only for the endpoints a user needs before replacing a temporary password
-function require_login(?string $role = 'member', bool $allowPasswordChange = false): int
+function require_login(?string $role = 'member'): int
 {
     $u = session_user();
     if ($u['state'] !== 'ok') {
@@ -182,9 +181,6 @@ function require_login(?string $role = 'member', bool $allowPasswordChange = fal
     }
     if ($role !== null && $u['role'] !== $role) {
         json_response(false, 'You do not have access to this.', null, 403);
-    }
-    if ($u['must_change'] && !$allowPasswordChange) {
-        json_response(false, 'Please change your temporary password first.', ['must_change_password' => true], 403);
     }
     return $u['id'];
 }

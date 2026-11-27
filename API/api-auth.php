@@ -74,44 +74,50 @@ switch ($action) {
         json_response(true, 'Account created.', ['id' => $gymId, 'name' => $name, 'branch' => $branch], 201);
 
 
-     // POST { username (gym ID), password, remember }
+    // POST { username (gym ID), password, remember }
     case 'login':
         $in       = json_input();
         $username = clean_str($in['username'] ?? '');   // trimmed, never case-folded
         $password = (string) ($in['password'] ?? '');   // used exactly as typed
         $remember = !empty($in['remember']);
 
+
         if ($username === '' || $password === '') {
             json_response(false, 'Enter your gym ID and password.', null, 422);
         }
 
+
         $stmt = $db->prepare(
-            'SELECT id, username, name, email, branch, role, password_hash, is_active, must_change_password
+            'SELECT id, username, name, email, branch, role, password_hash, is_active
              FROM users WHERE username = ?'
         );
         $stmt->bind_param('s', $username);
         $stmt->execute();
-        $stmt->bind_result($id, $gymId, $name, $email, $branch, $role, $hash, $active, $mustChange);
+        $stmt->bind_result($id, $gymId, $name, $email, $branch, $role, $hash, $active);
         $found = $stmt->fetch();
         $stmt->close();
 
+
         // Unknown IDs are checked against a dummy hash so the response time is the same
         $valid = password_verify($password, $found ? $hash : '$2y$10$.vGA1O9wmRjrwAVXD98HNOgsNpDczlqm3Jq7KnEd1rVAGv3Fykk1a');
+
 
         // One message for every failure, so nobody can tell whether a gym ID exists
         if (!$found || !$active || !$valid) {
             json_response(false, 'Gym ID or password is incorrect. Both are case-sensitive.', null, 401);
         }
 
+
         login_user((int) $id, $role, $remember);
         json_response(true, 'Logged in.', [
-            'id'                   => $gymId,
-            'name'                 => $name,
-            'email'                => $email,
-            'branch'               => $branch,
-            'role'                 => $role,
-            'must_change_password' => (bool) $mustChange,
+            'id'     => $gymId,
+            'name'   => $name,
+            'email'  => $email,
+            'branch' => $branch,
+            'role'   => $role,
         ]);
+
+
     // POST
     case 'logout':
         destroy_session();
@@ -125,15 +131,14 @@ switch ($action) {
             json_response(false, 'Please log in.', ['session' => $u['state']], 401);
         }
         json_response(true, 'OK', [
-            'name'                 => $u['name'],
-            'role'                 => $u['role'],
-            'must_change_password' => $u['must_change'],
+            'name' => $u['name'],
+            'role' => $u['role'],
         ]);
 
 
     // POST { current_password, new_password }
     case 'change_password':
-        $id  = require_login(null, true);          // any role, allowed even with a temporary password
+        $id  = require_login(null);                // any logged-in user
         $in  = json_input();
         $old = (string) ($in['current_password'] ?? '');
         $new = (string) ($in['new_password'] ?? '');
@@ -157,7 +162,7 @@ switch ($action) {
 
 
         $newHash = password_hash($new, PASSWORD_DEFAULT);
-        $stmt = $db->prepare('UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?');
+        $stmt = $db->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
         $stmt->bind_param('si', $newHash, $id);
         $stmt->execute();
         $stmt->close();
