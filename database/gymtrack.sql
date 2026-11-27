@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:8889
--- Generation Time: Oct 17, 2026 at 04:04 PM
+-- Generation Time: Nov 27, 2026 at 07:02 AM
 -- Server version: 8.0.44
 -- PHP Version: 8.3.30
 
@@ -29,8 +29,8 @@ SET time_zone = "+00:00";
 
 CREATE TABLE `exercises` (
   `id` int NOT NULL,
-  `name` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `muscle_group` enum('chest','back','legs','shoulders','arms','core') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(80) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `muscle_group` enum('chest','back','legs','shoulders','arms','core') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `created_by` int DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -64,16 +64,17 @@ INSERT INTO `exercises` (`id`, `name`, `muscle_group`, `created_by`, `is_active`
 
 CREATE TABLE `users` (
   `id` int NOT NULL,
-  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
+  `role` enum('member','admin') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'member',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(254) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `branch` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `username` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `password_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `must_change_password` tinyint(1) NOT NULL DEFAULT '1',
+  `created_by` int DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Dumping data for table `users`
---
-
-INSERT INTO `users` (`id`, `name`, `created_at`) VALUES
-(1, 'Member', '2026-10-17 23:35:08');
 
 -- --------------------------------------------------------
 
@@ -83,22 +84,15 @@ INSERT INTO `users` (`id`, `name`, `created_at`) VALUES
 
 CREATE TABLE `workout_logs` (
   `id` int NOT NULL,
-  `client_uuid` char(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `client_uuid` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `member_id` int NOT NULL,
   `exercise_id` int NOT NULL,
   `workout_date` date NOT NULL,
   `weight` decimal(6,2) NOT NULL,
   `reps` smallint NOT NULL,
-  `unit` enum('kg','lb') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'kg',
+  `unit` enum('kg','lb') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'kg',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Dumping data for table `workout_logs`
---
-
-INSERT INTO `workout_logs` (`id`, `client_uuid`, `member_id`, `exercise_id`, `workout_date`, `weight`, `reps`, `unit`, `created_at`) VALUES
-(1, 'c9d99071-bd4f-4286-8c00-f35f4ba22282', 1, 1, '2026-10-17', 55.00, 15, 'kg', '2026-10-17 23:40:21');
 
 --
 -- Indexes for dumped tables
@@ -117,7 +111,10 @@ ALTER TABLE `exercises`
 -- Indexes for table `users`
 --
 ALTER TABLE `users`
-  ADD PRIMARY KEY (`id`);
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_users_username` (`username`),
+  ADD UNIQUE KEY `email` (`email`),
+  ADD KEY `fk_users_created_by` (`created_by`);
 
 --
 -- Indexes for table `workout_logs`
@@ -143,13 +140,13 @@ ALTER TABLE `exercises`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT for table `workout_logs`
 --
 ALTER TABLE `workout_logs`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=40;
 
 --
 -- Constraints for dumped tables
@@ -160,6 +157,12 @@ ALTER TABLE `workout_logs`
 --
 ALTER TABLE `exercises`
   ADD CONSTRAINT `fk_exercises_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`);
+
+--
+-- Constraints for table `users`
+--
+ALTER TABLE `users`
+  ADD CONSTRAINT `fk_users_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`);
 
 --
 -- Constraints for table `workout_logs`
