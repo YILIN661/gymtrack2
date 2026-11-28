@@ -100,9 +100,6 @@ body.adminpage {
     display: grid;
     place-items: center;
     padding: 24px;
-    background:
-        radial-gradient(ellipse 70% 45% at 50% 0%, rgba(255, 255, 255, 0.09), transparent 70%),
-        radial-gradient(ellipse at 50% 50%, #3a3a3a 0%, #121212 45%, #000000 75%);
 }
 
 .adminpage .gate-card { width: min(420px, 100%); display: flex; flex-direction: column; gap: 18px; padding: 36px 32px; background: var(--card); border: 1px solid var(--line); border-radius: 24px 24px 24px 4px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
@@ -323,32 +320,28 @@ body.adminpage {
     .adminpage * { transition: none !important; }
 }
 
-/* ---------- Logo background (admin login + dashboard) ---------- */
+/* ---------- Logo background ---------- */
 
 body.adminpage { isolation: isolate; }
 
-/* keep the grey glow on the login screen, now painted behind the logo */
+/* grey glow on the login screen, painted behind the logo */
 body.adminpage:has(#gate:not([hidden])) {
     background:
         radial-gradient(ellipse 70% 45% at 50% 0%, rgba(255, 255, 255, 0.09), transparent 70%),
         radial-gradient(ellipse at 50% 50%, #3a3a3a 0%, #121212 45%, #000000 75%) fixed,
         #000000;
 }
-body.adminpage .gate { background: transparent; }
 
 body.adminpage::before {
     content: "";
     position: fixed;
     inset: 0;
     z-index: -1;
-    background: url("F:\WebTech\gymtrack\images\logo.png") center / min(100vw, 130vh) auto no-repeat;
-    opacity: 0.12;                 /* higher = stronger logo */
+    background: url("F:\WebTech\gymtrack\images\logo.png") center / min(90vw, 118vh) auto no-repeat;
+    opacity: 0.12;                 /* higher = brighter logo */
     pointer-events: none;
 }
 
-body.adminpage .gate-card,
 body.adminpage .panel,
 body.adminpage .stat { background: rgba(14, 14, 14, 0.75); }
-
-
 body.adminpage .gate-card { background: rgba(5, 5, 5, 0.93); }
