@@ -174,7 +174,7 @@ body.adminpage {
 .adminpage .bars { list-style: none; display: grid; gap: 14px; }
 .adminpage .bars li { display: grid; grid-template-columns: 130px 1fr 36px; align-items: center; gap: 14px; font-size: 15px; font-weight: 500; }
 .adminpage .bar-track { height: 10px; background: var(--field); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
-.adminpage .bar-fill { height: 100%; min-width: 2px; background: var(--accent); border-radius: 999px; transition: width 0.6s var(--ease); }
+.adminpage .bar-fill { display: block; height: 100%; min-width: 2px; background: var(--accent); border-radius: 999px; transition: width 0.6s var(--ease); }
 .adminpage .bars b { text-align: right; font-variant-numeric: tabular-nums; }
 
 .adminpage .soon { list-style: none; border-top: 1px solid var(--line); }
@@ -322,3 +322,33 @@ body.adminpage {
     html:has(body.adminpage) { scroll-behavior: auto; }
     .adminpage * { transition: none !important; }
 }
+
+/* ---------- Logo background (admin login + dashboard) ---------- */
+
+body.adminpage { isolation: isolate; }
+
+/* keep the grey glow on the login screen, now painted behind the logo */
+body.adminpage:has(#gate:not([hidden])) {
+    background:
+        radial-gradient(ellipse 70% 45% at 50% 0%, rgba(255, 255, 255, 0.09), transparent 70%),
+        radial-gradient(ellipse at 50% 50%, #3a3a3a 0%, #121212 45%, #000000 75%) fixed,
+        #000000;
+}
+body.adminpage .gate { background: transparent; }
+
+body.adminpage::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: url("F:\WebTech\gymtrack\images\logo.png") center / min(100vw, 130vh) auto no-repeat;
+    opacity: 0.12;                 /* higher = stronger logo */
+    pointer-events: none;
+}
+
+body.adminpage .gate-card,
+body.adminpage .panel,
+body.adminpage .stat { background: rgba(14, 14, 14, 0.75); }
+
+
+body.adminpage .gate-card { background: rgba(5, 5, 5, 0.93); }
