@@ -1,29 +1,43 @@
 /* profile.html: member details, current plan, plan history, photo upload.
-   Photos are cropped to a square, shrunk to 256px and saved with the account
-   in this browser (localStorage), like the rest of the demo data. */
-(function () {
+   Details and the profile photo come from the database through api-profile.php.
+   Photos are cropped to a square, shrunk to 256px and sent to the server.
+   Plans are still kept in this browser (localStorage) until they get their own table. */
+   (function () {
     'use strict';
 
     var A = window.IFAccount;
-    var me = A && A.current();
-    if (!me) { location.replace('login.html'); return; }
+    var PROFILE_API = 'API/api-profile.php';   // adjust if your folder differs
+    var AUTH_API = 'API/api-auth.php';
+    var SESSION = 'if_auth_session';
+    var me = null;                              // filled in from the server
 
     var PLANS = 'if_auth_plans';
     var TYPES = ['image/jpeg', 'image/png', 'image/webp'];
     var MAX_BYTES = 8 * 1024 * 1024;
     var $ = function (id) { return document.getElementById(id); };
 
-    function readJSON(key, fallback) {
-        try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
+    /* ---------- server calls ---------- */
+
+    function api(url, body) {
+        var options = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
+        return fetch(url, options)
+            .then(function (res) { return res.json(); })
+            .catch(function () { return { success: false, message: 'Could not reach the server. Please try again.' }; });
     }
 
-    function saveMember(patch) {
-        var members = readJSON(A.MEMBERS, {});
-        members[me.id] = Object.assign({}, members[me.id], patch);
-        if (patch.avatar === null) delete members[me.id].avatar;
-        try { localStorage.setItem(A.MEMBERS, JSON.stringify(members)); } catch (e) { return false; }
-        me.member = members[me.id];
-        return true;
+    // Not logged in (or not a member): back to the login page
+    api(PROFILE_API + '?action=get').then(function (result) {
+        if (!result.success) {
+            var expired = result.data && result.data.session === 'expired';
+            location.replace('login.html' + (expired ? '?expired=1' : ''));
+            return;
+        }
+        me = result.data;
+        start();
+    });
+
+    function readJSON(key, fallback) {
+        try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
     }
 
     function prettyDate(s) {
@@ -43,17 +57,19 @@
         return node;
     }
 
+    function start() {
+
     /* ---------- details ---------- */
 
-    $('p-name').textContent = me.member.name || '';
-    $('p-id').textContent = me.id;
-    $('p-branch').textContent = (me.member.branch ? me.member.branch + ' branch' : '');
-    $('p-email').textContent = me.member.email || '';
+    $('p-name').textContent = me.name || '';
+    $('p-id').textContent = me.gym_id || '';
+    $('p-branch').textContent = (me.branch ? me.branch + ' branch' : '');
+    $('p-email').textContent = me.email || '';
 
     function paintPhoto() {
-        A.paintAvatar($('profile-avatar'), me.member);
-        $('remove-photo').hidden = !me.member.avatar;
-        A.refresh();
+        if (A && A.paintAvatar) A.paintAvatar($('profile-avatar'), { name: me.name, avatar: me.avatar || null });
+        $('remove-photo').hidden = !me.avatar;
+        if (A && A.refresh) A.refresh();
     }
     paintPhoto();
 
@@ -67,7 +83,7 @@
     function isActive(record) { return record.status !== 'cancelled'; }
 
     function myPlans() {
-        return readJSON(PLANS, []).filter(function (r) { return r.gymId === me.id; })
+        return readJSON(PLANS, []).filter(function (r) { return r.gymId === me.gym_id; })
             .sort(function (a, b) { return a.recordedAt < b.recordedAt ? 1 : -1; });
     }
 
@@ -196,22 +212,35 @@
 
         say('Saving photo\u2026');
         toSquare(file).then(function (dataUrl) {
-            if (!saveMember({ avatar: dataUrl })) return say('Couldn\u2019t save the photo on this device. Try a smaller image.', true);
-            paintPhoto();
-            say('Photo updated.');
+            return api(PROFILE_API + '?action=set_avatar', { image: dataUrl }).then(function (result) {
+                if (!result.success) return say(result.message, true);
+                me.avatar = dataUrl;
+                paintPhoto();
+                say('Photo updated.');
+            });
         }, function () {
             say('We couldn\u2019t read that image. Try a different one.', true);
         });
     });
 
     $('remove-photo').addEventListener('click', function () {
-        if (!saveMember({ avatar: null })) return say('Couldn\u2019t remove the photo. Try again.', true);
-        paintPhoto();
-        say('Photo removed.');
+        api(PROFILE_API + '?action=remove_avatar', {}).then(function (result) {
+            if (!result.success) return say(result.message, true);
+            me.avatar = null;
+            paintPhoto();
+            say('Photo removed.');
+        });
     });
 
+    /* ---------- log out ---------- */
+
     $('logout').addEventListener('click', function () {
-        A.logOut();
-        location.href = 'index.html';
+        api(AUTH_API + '?action=logout', {}).then(function () {
+            try { sessionStorage.removeItem(SESSION); localStorage.removeItem(SESSION); } catch (e) { /* ignore */ }
+            if (A && A.logOut) A.logOut();     // clears whatever account.js keeps in the browser
+            location.href = 'index.html';
+        });
     });
+
+    }   // end of start()
 })();
