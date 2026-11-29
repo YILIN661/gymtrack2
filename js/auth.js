@@ -175,11 +175,10 @@
 
         setBusy(button, true);
         const result = await api('login', {
-            username: $('#login-id').value.trim(),   // trimmed, never case-folded
-            password: $('#login-pw').value,          // used exactly as typed
-            remember: $('#remember').checked
-        });
-
+     gym_id: $('#login-id').value.trim(),
+     password: $('#login-pw').value,
+     remember: $('#remember').checked
+   });
         if (!result.success) {
             setBusy(button, false);
             setMessage(message, 'error', result.message);

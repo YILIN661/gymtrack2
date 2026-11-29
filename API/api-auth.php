@@ -58,7 +58,7 @@ switch ($action) {
 
 
         try {
-            $stmt = $db->prepare('INSERT INTO users (username, name, email, branch, password_hash) VALUES (?, ?, ?, ?, ?)');
+            $stmt = $db->prepare( 'INSERT INTO users (gym_id, name, email, branch, password_hash) VALUES (?, ?, ?, ?, ?)');
             $stmt->bind_param('sssss', $gymId, $name, $email, $branch, $hash);
             $stmt->execute();
             $stmt->close();
@@ -74,24 +74,24 @@ switch ($action) {
         json_response(true, 'Account created.', ['id' => $gymId, 'name' => $name, 'branch' => $branch], 201);
 
 
-    // POST { username (gym ID), password, remember }
+    // POST { gym_id (gym ID), password, remember }
     case 'login':
         $in       = json_input();
-        $username = clean_str($in['username'] ?? '');   // trimmed, never case-folded
+        $gym_id = clean_str($in['gym_id'] ?? '');   // trimmed, never case-folded
         $password = (string) ($in['password'] ?? '');   // used exactly as typed
         $remember = !empty($in['remember']);
 
 
-        if ($username === '' || $password === '') {
+        if ($gym_id === '' || $password === '') {
             json_response(false, 'Enter your gym ID and password.', null, 422);
         }
 
 
         $stmt = $db->prepare(
-            'SELECT id, username, name, email, branch, role, password_hash, is_active
-             FROM users WHERE username = ?'
+            'SELECT id, gym_id, name, email, branch, role, password_hash, is_active
+             FROM users WHERE gym_id = ?'
         );
-        $stmt->bind_param('s', $username);
+        $stmt->bind_param('s', $gym_id);
         $stmt->execute();
         $stmt->bind_result($id, $gymId, $name, $email, $branch, $role, $hash, $active);
         $found = $stmt->fetch();

@@ -14,9 +14,12 @@ const SESSION_MAX_SECONDS  = 43200;     // log out 12 hours after login, whateve
 // Registered before db.php loads, so a failed database connection also returns JSON
 set_exception_handler(function (Throwable $e) {
     error_log($e);
-    json_response(false, 'Server error.', DEBUG ? ['error' => $e->getMessage()] : null, 500);
+    json_response(false, 'Server error.', [
+        'error' => $e->getMessage(),
+        'file'  => $e->getFile(),
+        'line'  => $e->getLine()
+    ], 500);
 });
- 
 require_once __DIR__ . '/db.php';       // creates $db (MySQLi)
  
  
@@ -70,7 +73,7 @@ function new_gym_id(): string
         for ($i = 0; $i < 5; $i++) {
             $id .= $alphabet[random_int(0, strlen($alphabet) - 1)];
         }
-        $stmt = $db->prepare('SELECT 1 FROM users WHERE username = ?');
+        $stmt = $db->prepare('SELECT 1 FROM users WHERE gym_id = ?');
         $stmt->bind_param('s', $id);
         $stmt->execute();
         $exists = (bool) $stmt->fetch();

@@ -1,7 +1,7 @@
 <?php
 
 const DB_HOST = 'localhost';
-const DB_NAME = 'gym_tracker';
+const DB_NAME = 'gym_tracker1';
 const DB_USER = 'root';
 const DB_PASS = '';
 
