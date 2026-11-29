@@ -2,8 +2,7 @@
 
     require __DIR__ . '/../includes/config.php';
 
-    const BRANCHES = ['Galle', 'Kurunduwaththa', 'Kottawa', 'Mathara'];
-    const PLANS    = ['monthly', 'yearly'];
+    const PLANS = ['monthly', 'yearly'];     // branches live in the branches table
 
     // ---------------------------------------------------------------
     // Helpers
@@ -159,8 +158,13 @@
             $errors["email"] = "Another member already uses this email.";
         }
 
-        $branch = clean_str($in["branch"] ?? "");
-        if (!in_array($branch, BRANCHES, true)) $errors["branch"] = "Choose a branch.";
+        $branch   = clean_str($in["branch"] ?? "");
+        $branchOk = $branch !== "" && fetch_count("SELECT COUNT(*) FROM branches WHERE name = ? AND is_active = 1", "s", [$branch]) > 0;
+        if (!$branchOk && $ignoreId !== null && $branch !== "") {
+            // editing: a member may keep a branch that was hidden after they joined
+            $branchOk = fetch_count("SELECT COUNT(*) FROM users WHERE id = ? AND branch = ?", "is", [$ignoreId, $branch]) > 0;
+        }
+        if (!$branchOk) $errors["branch"] = "Choose a branch.";
 
         $plan = clean_str($in["plan"] ?? "");
         if ($plan === "") {
@@ -206,6 +210,9 @@
 
     switch ($action) {
         case "summary": action_summary(); break;
+        case "branches":      action_branches();      break;
+        case "branch_add":    action_branch_add();    break;
+        case "branch_remove": action_branch_remove(); break;
         case "list":    action_list();    break;
         case "create":  action_create();  break;
         case "update":  action_update();  break;
@@ -235,7 +242,9 @@
         foreach ($counts as $c) $byStatus[$c["s"]] = (int) $c["n"];
 
         $branches = [];
-        foreach (BRANCHES as $b) $branches[$b] = 0;
+        foreach (fetch_all("SELECT name FROM branches WHERE is_active = 1 ORDER BY name") as $r) {
+            $branches[$r["name"]] = 0;
+        }
         foreach (fetch_all("SELECT branch, COUNT(*) AS n FROM users WHERE role = 'member' AND branch <> '' GROUP BY branch") as $r) {
             $branches[$r["branch"]] = (int) $r["n"];
         }
@@ -283,7 +292,6 @@
 
         $branch = clean_str($_GET["branch"] ?? "");
         if ($branch !== "") {
-            if (!in_array($branch, BRANCHES, true)) json_response(false, "Unknown branch.", null, 422);
             $where[]  = "u.branch = ?";
             $types   .= "s";
             $params[] = $branch;
@@ -443,4 +451,93 @@
         }
 
         json_response(true, "Member deleted.", ["id" => $id]);
+    }
+
+    // ---------------------------------------------------------------
+    // Branches (the list members choose from when they register)
+    // ---------------------------------------------------------------
+
+    function branch_rows(): array
+    {
+        $rows = fetch_all(
+            "SELECT b.id, b.name, b.is_active,
+                    (SELECT COUNT(*) FROM users u WHERE u.branch = b.name AND u.role = 'member') AS members
+             FROM branches b
+             ORDER BY b.name"
+        );
+        return array_map(function ($r) {
+            return [
+                "id"        => (int) $r["id"],
+                "name"      => $r["name"],
+                "is_active" => (int) $r["is_active"] === 1,
+                "members"   => (int) $r["members"],
+            ];
+        }, $rows);
+    }
+
+    // GET ?action=branches
+    function action_branches(): void
+    {
+        json_response(true, "Branches loaded.", ["branches" => branch_rows()]);
+    }
+
+    // POST ?action=branch_add { name }
+    function action_branch_add(): void
+    {
+        require_post();
+        $in   = json_input();
+        $name = clean_str($in["name"] ?? "");
+
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 100) {
+            json_response(false, "Branch name must be 2 to 100 characters.", null, 422);
+        }
+
+        $found = fetch_all("SELECT id, is_active FROM branches WHERE name = ?", "s", [$name]);
+        if ($found) {
+            if ((int) $found[0]["is_active"] === 1) {
+                json_response(false, "That branch already exists.", null, 422);
+            }
+            run("UPDATE branches SET is_active = 1 WHERE id = ?", "i", [(int) $found[0]["id"]])->close();
+            json_response(true, "Branch restored.", ["branches" => branch_rows()]);
+        }
+
+        try {
+            run("INSERT INTO branches (name) VALUES (?)", "s", [$name])->close();
+        } catch (mysqli_sql_exception $e) {
+            if ($e->getCode() === 1062) {           // the same name added at the same moment
+                json_response(false, "That branch already exists.", null, 422);
+            }
+            throw $e;
+        }
+        json_response(true, "Branch added.", ["branches" => branch_rows()], 201);
+    }
+
+    // POST ?action=branch_remove { id }
+    // A branch with no members is deleted. One that members still belong to is hidden from
+    // registration instead, so their records are never changed.
+    function action_branch_remove(): void
+    {
+        require_post();
+        $in = json_input();
+        $id = filter_var($in["id"] ?? null, FILTER_VALIDATE_INT);
+        if ($id === false || $id < 1) {
+            json_response(false, "Missing branch ID.", null, 422);
+        }
+
+        $found = fetch_all("SELECT name, is_active FROM branches WHERE id = ?", "i", [$id]);
+        if (!$found) json_response(false, "Branch not found.", null, 404);
+        $name = $found[0]["name"];
+
+        $members = fetch_count("SELECT COUNT(*) FROM users WHERE branch = ? AND role = 'member'", "s", [$name]);
+        if ($members > 0) {
+            if ((int) $found[0]["is_active"] === 0) {
+                json_response(false, $name . " is already hidden. Move its members to another branch to delete it.", null, 409);
+            }
+            run("UPDATE branches SET is_active = 0 WHERE id = ?", "i", [$id])->close();
+            $word = $members === 1 ? "1 member still belongs" : $members . " members still belong";
+            json_response(true, $word . " to " . $name . ", so it was hidden from registration instead of deleted. Their records are unchanged.", ["branches" => branch_rows()]);
+        }
+
+        run("DELETE FROM branches WHERE id = ?", "i", [$id])->close();
+        json_response(true, "Branch removed.", ["branches" => branch_rows()]);
     }

@@ -5,7 +5,8 @@
     const AUTH_API = 'API/api-auth.php';
     const LOGIN_PAGE = 'login.html';
     const MEMBER_HOME = 'index.html';
-    const BRANCHES = ['Galle', 'Kurunduwaththa', 'Kottawa', 'Mathara'];
+    let BRANCHES = [];                  // active branch names, loaded from the server
+    let branchRows = [];                // every branch: { id, name, is_active, members }
     const STATUSES = [
         ['', 'All statuses'],
         ['active', 'Active'],
@@ -158,7 +159,7 @@
         $('stat-workouts').textContent = d.workouts;
 
         const max = Math.max(1, ...Object.values(d.branches));
-        $('branch-bars').replaceChildren(...BRANCHES.map((name) => {
+        $('branch-bars').replaceChildren(...Object.keys(d.branches).map((name) => {
             const count = d.branches[name] || 0;
             const fill = el('span', '', 'bar-fill');
             fill.style.width = (count / max * 100) + '%';
@@ -298,7 +299,7 @@
     }
 
     function refreshAll() {
-        return Promise.all([loadSummary(), loadMembers()]);
+        return Promise.all([loadBranches(), loadSummary(), loadMembers()]);
     }
 
     function onFilterChange() {
@@ -344,7 +345,9 @@
         form.reset();
         clearFormErrors();
 
-        $('m-branch').replaceChildren(new Option('Choose a branch', ''), ...BRANCHES.map((b) => new Option(b, b)));
+        // a member can keep a branch that was hidden after they joined
+        const names = member && member.branch && !BRANCHES.includes(member.branch) ? [...BRANCHES, member.branch] : BRANCHES;
+        $('m-branch').replaceChildren(new Option('Choose a branch', ''), ...names.map((b) => new Option(b, b)));
         $('member-title').textContent = member ? 'Edit member' : 'Add member';
         $('member-save').textContent = member ? 'Save changes' : 'Save member';
 
@@ -492,6 +495,75 @@
         if (result.success) await refreshAll();
     }
 
+    // ---------- branches ----------
+
+    function setBranchNotice(text, kind) {
+        const box = $('branch-notice');
+        box.textContent = text || '';
+        box.className = 'notice' + (text && kind ? ' ' + kind : '');
+    }
+
+    function renderBranchFilter() {
+        const select = $('f-branch');
+        const keep = select.value;
+        const names = branchRows.filter((b) => b.is_active || b.members > 0).map((b) => b.name);
+        fillSelect(select, [['', 'All branches'], ...names.map((n) => [n, n])]);
+        if (names.includes(keep)) select.value = keep;
+    }
+
+    function renderBranchList() {
+        $('branch-list').replaceChildren(...branchRows.map((b) => {
+            const li = document.createElement('li');
+            const who = el('div', '', 'who');
+            const count = b.members + ' member' + (b.members === 1 ? '' : 's');
+            who.append(el('strong', b.name), el('span', count + (b.is_active ? '' : ' · hidden from registration')));
+            const remove = button('Remove', 'branch-remove');
+            remove.dataset.id = b.id;
+            remove.disabled = !b.is_active && b.members > 0;      // already hidden, and still has members
+            li.append(who, remove);
+            return li;
+        }));
+        $('branch-empty').hidden = branchRows.length > 0;
+    }
+
+    async function loadBranches() {
+        const result = await api('branches');
+        if (!result.success) return;
+        branchRows = result.data.branches;
+        BRANCHES = branchRows.filter((b) => b.is_active).map((b) => b.name);
+        renderBranchFilter();
+        renderBranchList();
+    }
+
+    $('branch-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const name = $('branch-name').value.trim();
+        if (name.length < 2) { setBranchNotice('Enter the branch name.', 'error'); return; }
+
+        const result = await api('branch_add', { method: 'POST', body: { name } });
+        setBranchNotice(result.message, result.success ? 'success' : 'error');
+        if (!result.success) return;
+        $('branch-name').value = '';
+        await refreshAll();
+    });
+
+    $('branch-list').addEventListener('click', async (event) => {
+        const clicked = event.target.closest('button[data-action="branch-remove"]');
+        if (!clicked || clicked.disabled) return;
+        const branch = branchRows.find((b) => b.id === Number(clicked.dataset.id));
+        if (!branch) return;
+
+        const question = branch.members > 0
+            ? '"' + branch.name + '" has ' + branch.members + ' member' + (branch.members === 1 ? '' : 's') +
+              '. It will be hidden from registration, and their records stay unchanged. Continue?'
+            : 'Remove "' + branch.name + '"?';
+        if (!window.confirm(question)) return;
+
+        const result = await api('branch_remove', { method: 'POST', body: { id: branch.id } });
+        setBranchNotice(result.message, result.success ? 'success' : 'error');
+        if (result.success) await refreshAll();
+    });
+
     // ---------- events ----------
 
     document.querySelectorAll('dialog').forEach((dialog) => {
@@ -541,7 +613,7 @@
     // ---------- start ----------
 
     async function init() {
-        fillSelect($('f-branch'), [['', 'All branches'], ...BRANCHES.map((b) => [b, b])]);
+        fillSelect($('f-branch'), [['', 'All branches']]);      // the branches arrive from the server
         fillSelect($('f-status'), STATUSES);
         fillSelect($('f-sort'), SORTS);
 

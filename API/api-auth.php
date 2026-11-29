@@ -14,6 +14,19 @@ if (in_array($action, ['register', 'login', 'logout', 'change_password'], true) 
 switch ($action) {
 
 
+    // GET: the branches a new member can choose from (public, the register form needs it)
+    case 'branches':
+        $stmt = $db->prepare('SELECT name FROM branches WHERE is_active = 1 ORDER BY name');
+        $stmt->execute();
+        $stmt->bind_result($branchName);
+        $names = [];
+        while ($stmt->fetch()) {
+            $names[] = $branchName;
+        }
+        $stmt->close();
+        json_response(true, 'Branches loaded.', ['branches' => $names]);
+
+
     // POST { name, email, branch, password, confirm }
     case 'register':
         $in      = json_input();
@@ -38,7 +51,15 @@ switch ($action) {
             $stmt->close();
             if ($taken) $errors['email'] = 'An account with this email already exists.';
         }
-        if ($branch === '' || mb_strlen($branch) > 100) {
+        $branchOk = false;
+        if ($branch !== '' && mb_strlen($branch) <= 100) {
+            $stmt = $db->prepare('SELECT 1 FROM branches WHERE name = ? AND is_active = 1');
+            $stmt->bind_param('s', $branch);
+            $stmt->execute();
+            $branchOk = (bool) $stmt->fetch();
+            $stmt->close();
+        }
+        if (!$branchOk) {
             $errors['branch'] = 'Choose your home branch.';
         }
         if (($msg = password_error($pw)) !== '') {
@@ -120,7 +141,7 @@ switch ($action) {
             'email'    => $email,
             'branch'   => $branch,
             'role'     => $role,
-            'redirect' => $role === 'admin' ? 'admin.html' : 'index.html',   // page to open after login
+            'redirect' => $role === 'admin' ? 'admin.html' : 'profile.html',   // page to open after login
         ]);
 
 
@@ -153,7 +174,7 @@ switch ($action) {
             'branch'   => $branch,
             'role'     => $u['role'],
             'avatar'   => $avatar,             // a data: URL, or null when there is no photo
-            'redirect' => $u['role'] === 'admin' ? 'admin.html' : 'index.html',
+            'redirect' => $u['role'] === 'admin' ? 'admin.html' : 'profile.html',
         ]);
 
 

@@ -19,6 +19,7 @@
             <nav class="nav-links">
                 <a class="active" href="#overview">Overview</a>
                 <a href="#members">Members</a>
+                <a href="#branches">Branches</a>
                 <a href="index.html">Website</a>
             </nav>
             <button class="pill-button small ghost" id="logout" type="button">Log out</button>
@@ -72,6 +73,20 @@
                     <ul class="soon" id="soon-list"></ul>
                     <p class="muted-note" id="soon-empty" hidden>Nobody&rsquo;s plan ends in the next 7 days.</p>
                 </div>
+            </section>
+
+            <section class="panel" id="branches">
+                <h2>Branches</h2>
+                <p class="muted-note">New members choose one of these when they register.</p>
+                <div class="notice" id="branch-notice" role="status"></div>
+                <form id="branch-form" class="branch-form" novalidate>
+                    <label>New branch
+                        <input id="branch-name" type="text" maxlength="100" autocomplete="off" placeholder="e.g. Colombo">
+                    </label>
+                    <button class="pill-button small" type="submit">Add branch</button>
+                </form>
+                <ul class="soon" id="branch-list"></ul>
+                <p class="muted-note" id="branch-empty" hidden>No branches yet. Add one so members can register.</p>
             </section>
 
             <section class="panel" id="members">
