@@ -198,9 +198,9 @@ function action_get_items(): void
     // Get items
     $items = fetch_all(
         "SELECT id, title, description, category, price, image, created_at, link
-         FROM items WHERE $whereSql ORDER BY $orderBy LIMIT $perPage OFFSET $offset",
-        $types,
-        $params
+         FROM items WHERE $whereSql ORDER BY $orderBy LIMIT ? OFFSET ?",
+        $types . "ii",
+        array_merge($params, [$perPage, $offset])
     );
 
     $itemsData = array_map('serialize_item', $items);

@@ -405,9 +405,9 @@
         );
 
         $logs = fetch_logs(
-            LOG_SELECT . " WHERE $whereSql ORDER BY $order LIMIT $perPage OFFSET $offset",
-            $types,
-            $params
+            LOG_SELECT . " WHERE $whereSql ORDER BY $order LIMIT ? OFFSET ?",
+            $types . "ii",
+            array_merge($params, [$perPage, $offset])
         );
 
         $prIds = pr_ids($memberId);

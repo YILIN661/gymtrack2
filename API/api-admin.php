@@ -73,14 +73,13 @@
         return $id;
     }
 
-    // SQL expression for a member's status. Dates come from the server clock, never from the user.
+    // SQL expression for a member's status. The date is bound as a parameter.
     function status_sql(): string
     {
-        $today = today_ph();
         return "(CASE
                     WHEN u.is_suspended = 1 THEN 'suspended'
                     WHEN u.expires_on IS NULL THEN 'noplan'
-                    WHEN u.expires_on < '$today' THEN 'expired'
+                    WHEN u.expires_on < ? THEN 'expired'
                     ELSE 'active'
                  END)";
     }
@@ -269,7 +268,7 @@
         $week   = date("Y-m-d", strtotime("+7 days"));
         $month  = date("Y-m-01");
 
-        $counts = fetch_all("SELECT $status AS s, COUNT(*) AS n FROM users u GROUP BY s");
+        $counts = fetch_all("SELECT $status AS s, COUNT(*) AS n FROM users u GROUP BY s", "s", [$today]);
         $byStatus = ["active" => 0, "expired" => 0, "suspended" => 0, "noplan" => 0];
         foreach ($counts as $c) $byStatus[$c["s"]] = (int) $c["n"];
 
@@ -335,7 +334,8 @@
                 array_push($params, today_ph(), date("Y-m-d", strtotime("+7 days")));
             } elseif (in_array($status, ["active", "expired", "suspended", "noplan"], true)) {
                 $where[]  = status_sql() . " = ?";
-                $types   .= "s";
+                $types   .= "ss";
+                array_unshift($params, today_ph());
                 $params[] = $status;
             } else {
                 json_response(false, "Unknown status.", null, 422);
@@ -358,7 +358,11 @@
         $whereSql = implode(" AND ", $where);
 
         $total = fetch_count("SELECT COUNT(*) FROM users u WHERE $whereSql", $types, $params);
-        $rows  = fetch_all(MEMBER_SELECT . " WHERE $whereSql ORDER BY $order LIMIT $perPage OFFSET $offset", $types, $params);
+        $rows  = fetch_all(
+            MEMBER_SELECT . " WHERE $whereSql ORDER BY $order LIMIT ? OFFSET ?",
+            $types . "ii",
+            array_merge($params, [$perPage, $offset])
+        );
 
         json_response(true, "Members loaded.", [
             "rows"        => array_map('shape_member', $rows),
