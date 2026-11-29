@@ -2,7 +2,7 @@
     'use strict';
 
     const API = 'API/api-auth.php';
-    const DEFAULT_HOME = 'index.html';   // used only if the server sends no redirect
+    const DEFAULT_HOME = 'profile.html';  // used only if the server sends no redirect
     const $ = (sel) => document.querySelector(sel);
 
     /* ---------- backend ---------- */
@@ -230,6 +230,19 @@
         $('#copy-id').textContent = 'Copy ID';
     });
 
+    /* ---------- branches (set by the admin) ---------- */
+
+    async function loadBranches() {
+        try {
+            const res = await fetch(`${API}?action=branches`, { credentials: 'same-origin' });
+            const json = await res.json();
+            if (!json || !json.success) return;
+            const select = $('#reg-branch');
+            const placeholder = [...select.options].find((o) => o.value === '') || new Option('Choose your home branch', '');
+            select.replaceChildren(placeholder, ...json.data.branches.map((b) => new Option(b, b)));
+        } catch { /* keep whatever the page already lists */ }
+    }
+
     /* ---------- start ---------- */
 
     // Sent back here by another page: say why
@@ -240,5 +253,6 @@
         setMessage($('#login-msg'), 'error', 'Your session expired. Please log in again.');
     }
 
+    loadBranches();
     show(location.hash === '#register' ? 'register' : 'login', false);
 })();
