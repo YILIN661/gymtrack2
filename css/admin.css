@@ -337,11 +337,12 @@ body.adminpage::before {
     position: fixed;
     inset: 0;
     z-index: -1;
-    background: url("F:\WebTech\gymtrack\images\logo.png") center / min(90vw, 118vh) auto no-repeat;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='226 194 1108 752' width='1108' height='752'%3E%3Cpath fill='%23ddfc3b' d='M449 194H1334L1212 311H854V405H1148L1021 526H854V800L708 946L704 311H331ZM452 380H587V812L454 946Z'/%3E%3C/svg%3E") center / min(100vw, 130vh) auto no-repeat;
     opacity: 0.12;                 /* higher = brighter logo */
     pointer-events: none;
 }
 
+/* see-through dashboard cards, darker login panel */
 body.adminpage .panel,
 body.adminpage .stat { background: rgba(14, 14, 14, 0.75); }
 body.adminpage .gate-card { background: rgba(5, 5, 5, 0.93); }

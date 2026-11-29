@@ -60,10 +60,10 @@
     }
 
     function addPeriod(from, plan) {
-        const p = from.split('-').map(Number);
-        const d = new Date(p[0], p[1] - 1, p[2]);
-        if (plan === 'yearly') d.setFullYear(d.getFullYear() + 1);
-        else d.setMonth(d.getMonth() + 1);
+        const [year, month, day] = from.split('-').map(Number);
+        const d = new Date(year, month - 1 + (plan === 'yearly' ? 12 : 1), 1);
+        const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        d.setDate(Math.min(day, lastDay));   // Jan 31 + 1 month = last day of February
         return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
     }
 
@@ -120,6 +120,7 @@
     // ---------- gate / app ----------
 
     function showGate(message) {
+        document.querySelectorAll('dialog[open]').forEach((d) => d.close());
         $('app').hidden = true;
         $('gate').hidden = false;
         $('login-msg').textContent = message || '';
@@ -135,13 +136,14 @@
 
     $('login-form').addEventListener('submit', async (event) => {
         event.preventDefault();
+        const username = $('username').value.trim();
         const passcode = $('passcode').value;
         $('login-msg').textContent = '';
-        if (!passcode) { $('login-msg').textContent = 'Enter the passcode.'; return; }
+        if (!username || !passcode) { $('login-msg').textContent = 'Enter your username and password.'; return; }
 
         const btn = $('login-button');
         btn.disabled = true;
-        const result = await api('login', { method: 'POST', body: { passcode } });
+        const result = await api('login', { method: 'POST', body: { username, passcode } });   // field names must match the PHP
         btn.disabled = false;
 
         if (!result.success) {
@@ -529,12 +531,29 @@
         const id = Number(clicked.dataset.id);
         let member = state.rows.get(id);
         if (!member) {
-            // not on this page of the table: fetch it by its name from the list endpoint
-            const result = await api('list', { params: { per_page: 50, status: 'expiring' } });
-            member = result.success ? result.data.rows.find((m) => m.id === id) : null;
+            // not on this page of the table: search every page of expiring members
+            let page = 1;
+            let totalPages = 1;
+            do {
+                const result = await api('list', { params: { status: 'expiring', per_page: 50, page } });
+                if (!result.success) {
+                    showSoonError(result.message);
+                    return;
+                }
+                member = result.data.rows.find((m) => Number(m.id) === id);
+                totalPages = result.data.total_pages;
+                page++;
+            } while (!member && page <= totalPages);
         }
+
         if (member) openRenew(member);
+        else showSoonError('Could not find that member. Refresh the page and try again.');
     });
+
+    function showSoonError(message) {
+        setNotice(message, 'error');
+        $('notice').scrollIntoView({ block: 'center' });
+    }
 
     $('pagination').addEventListener('click', (event) => {
         const clicked = event.target.closest('button[data-page]');
