@@ -433,7 +433,7 @@
 
         modal.close();
         if (!editing) state.page = 1;
-        setNotice(editing ? 'Member updated.' : 'Member added with gym ID ' + result.data.gym_id + '.', 'success');
+        setNotice(editing ? 'Member updated.' : 'Member added with gym ID ' + result.data.gym_id + '. One-time password: ' + result.data.temp_password + ' (shown once, give it to the member).', 'success');
         await refreshAll();
     });
 

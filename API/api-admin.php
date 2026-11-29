@@ -1,14 +1,12 @@
 <?php
 
     require __DIR__ . '/../includes/config.php';
-    require __DIR__ . '/../includes/admin-config.php';
 
     const BRANCHES = ['Galle', 'Kurunduwaththa', 'Kottawa', 'Mathara'];
     const PLANS    = ['monthly', 'yearly'];
-    const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-    session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
-    session_start();
+    // Checked against unknown usernames so a wrong username takes as long to reject as a wrong password
+    const DUMMY_HASH = '$2y$10$.vGA1O9wmRjrwAVXD98HNOgsNpDczlqm3Jq7KnEd1rVAGv3Fykk1a';
 
     // ---------------------------------------------------------------
     // Helpers
@@ -49,28 +47,29 @@
         }
     }
 
-    function require_admin(): void
-    {
-        if (empty($_SESSION["admin"])) {
-            json_response(false, "Please log in as admin.", null, 401);
-        }
-    }
-
     function is_valid_date(string $d): bool
     {
         $dt = DateTimeImmutable::createFromFormat("Y-m-d", $d);
         return $dt !== false && $dt->format("Y-m-d") === $d;
     }
 
-    function new_gym_id(): string
+    // A one-time password for a member the admin creates (meets the same rules as password_error)
+    function temp_password(): string
     {
-        do {
-            $id = "IF-";
-            for ($i = 0; $i < 5; $i++) {
-                $id .= ID_ALPHABET[random_int(0, strlen(ID_ALPHABET) - 1)];
-            }
-        } while (fetch_count("SELECT COUNT(*) FROM users WHERE gym_id = ?", "s", [$id]) > 0);
-        return $id;
+        $upper  = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+        $lower  = "abcdefghijkmnpqrstuvwxyz";
+        $digits = "23456789";
+        $pick   = fn(string $set): string => $set[random_int(0, strlen($set) - 1)];
+
+        $chars = [$pick($upper), $pick($lower), $pick($digits)];
+        while (count($chars) < 10) {
+            $chars[] = $pick($upper . $lower . $digits);
+        }
+        for ($i = count($chars) - 1; $i > 0; $i--) {      // shuffle with a secure random source
+            $j = random_int(0, $i);
+            [$chars[$i], $chars[$j]] = [$chars[$j], $chars[$i]];
+        }
+        return implode("", $chars);
     }
 
     // SQL expression for a member's status. The date is bound as a parameter.
@@ -84,7 +83,8 @@
                  END)";
     }
 
-    const MEMBER_SELECT = "SELECT u.id, u.gym_id, u.name, u.email, u.branch, u.plan, u.expires_on, u.is_suspended,
+    // The gym ID is stored in users.username, and the admin page calls it gym_id
+    const MEMBER_SELECT = "SELECT u.id, u.username AS gym_id, u.name, u.email, u.branch, u.plan, u.expires_on, u.is_suspended,
                                   u.created_at,
                                   (SELECT COUNT(*) FROM workout_logs w WHERE w.member_id = u.id) AS workouts,
                                   (SELECT MAX(w.workout_date) FROM workout_logs w WHERE w.member_id = u.id) AS last_workout
@@ -120,9 +120,10 @@
         ];
     }
 
+    // Members only: the admin account never shows up in this list and cannot be edited or deleted here
     function member_by_id(int $id): ?array
     {
-        $rows = fetch_all(MEMBER_SELECT . " WHERE u.id = ?", "i", [$id]);
+        $rows = fetch_all(MEMBER_SELECT . " WHERE u.role = 'member' AND u.id = ?", "i", [$id]);
         return $rows ? shape_member($rows[0]) : null;
     }
 
@@ -204,15 +205,16 @@
     switch ($action) {
         case "login":   action_login();   break;
         case "logout":  action_logout();  break;
-        case "session": json_response(true, "Session checked.", ["admin" => !empty($_SESSION["admin"])]); break;
+        case "session": action_session(); break;
 
-        case "summary": require_admin(); action_summary(); break;
-        case "list":    require_admin(); action_list();    break;
-        case "create":  require_admin(); action_create();  break;
-        case "update":  require_admin(); action_update();  break;
-        case "renew":   require_admin(); action_renew();   break;
-        case "suspend": require_admin(); action_suspend(); break;
-        case "delete":  require_admin(); action_delete();  break;
+        // require_login('admin') stops with a 401 / 403 JSON reply unless the admin is signed in
+        case "summary": require_login('admin'); action_summary(); break;
+        case "list":    require_login('admin'); action_list();    break;
+        case "create":  action_create(require_login('admin'));    break;
+        case "update":  require_login('admin'); action_update();  break;
+        case "renew":   require_login('admin'); action_renew();   break;
+        case "suspend": require_login('admin'); action_suspend(); break;
+        case "delete":  require_login('admin'); action_delete();  break;
 
         default:
             json_response(false, "Unknown action.", null, 404);
@@ -223,31 +225,45 @@
     // Actions
     // ---------------------------------------------------------------
 
-    // POST ?action=login
+    // POST ?action=login   { username, passcode }
     function action_login(): void
     {
         require_post();
-        $in = json_input();
+        $in       = json_input();
+        $username = clean_str($in["username"] ?? "");
+        $password = (string) ($in["passcode"] ?? $in["password"] ?? "");
+
+        if ($username === "" || $password === "") {
+            json_response(false, "Enter your username and password.", null, 422);
+        }
 
         // slow down guessing: 5 wrong tries, then a 60 second wait
+        start_session();
         $now = time();
         if (($_SESSION["lock_until"] ?? 0) > $now) {
             json_response(false, "Too many attempts. Try again in a minute.", null, 429);
         }
 
-        $given = (string) ($in["passcode"] ?? "");
-        if (!hash_equals(ADMIN_PASSCODE, $given)) {
+        $rows = fetch_all(
+            "SELECT id, is_active, `Password` AS password_hash
+             FROM users
+             WHERE username = ? AND role = 'admin'",
+            "s",
+            [$username]
+        );
+        $admin = $rows[0] ?? null;
+        $valid = password_verify($password, $admin["password_hash"] ?? DUMMY_HASH);
+
+        if (!$admin || !(int) $admin["is_active"] || !$valid) {
             $_SESSION["tries"] = ($_SESSION["tries"] ?? 0) + 1;
             if ($_SESSION["tries"] >= 5) {
                 $_SESSION["tries"] = 0;
                 $_SESSION["lock_until"] = $now + 60;
             }
-            json_response(false, "Incorrect passcode.", null, 401);
+            json_response(false, "Wrong username or password.", null, 401);
         }
 
-        session_regenerate_id(true);
-        $_SESSION["admin"] = true;
-        $_SESSION["tries"] = 0;
+        login_user((int) $admin["id"], "admin");
         json_response(true, "Welcome, admin.", ["admin" => true]);
     }
 
@@ -255,9 +271,15 @@
     function action_logout(): void
     {
         require_post();
-        $_SESSION = [];
-        session_destroy();
+        destroy_session();
         json_response(true, "Logged out.", ["admin" => false]);
+    }
+
+    // GET ?action=session  (does this browser already have an admin session?)
+    function action_session(): void
+    {
+        $u = session_user();
+        json_response(true, "Session checked.", ["admin" => $u["state"] === "ok" && $u["role"] === "admin"]);
     }
 
     // GET ?action=summary
@@ -268,20 +290,25 @@
         $week   = date("Y-m-d", strtotime("+7 days"));
         $month  = date("Y-m-01");
 
-        $counts = fetch_all("SELECT $status AS s, COUNT(*) AS n FROM users u GROUP BY s", "s", [$today]);
+        $counts = fetch_all(
+            "SELECT $status AS s, COUNT(*) AS n FROM users u WHERE u.role = 'member' GROUP BY s",
+            "s",
+            [$today]
+        );
         $byStatus = ["active" => 0, "expired" => 0, "suspended" => 0, "noplan" => 0];
         foreach ($counts as $c) $byStatus[$c["s"]] = (int) $c["n"];
 
         $branches = [];
         foreach (BRANCHES as $b) $branches[$b] = 0;
-        foreach (fetch_all("SELECT branch, COUNT(*) AS n FROM users WHERE branch IS NOT NULL GROUP BY branch") as $r) {
+        foreach (fetch_all("SELECT branch, COUNT(*) AS n FROM users WHERE role = 'member' GROUP BY branch") as $r) {
             $branches[$r["branch"]] = (int) $r["n"];
         }
 
+        $expiringWhere = "u.role = 'member' AND u.is_suspended = 0 AND u.expires_on BETWEEN ? AND ?";
         $expiring = fetch_all(
-            "SELECT u.id, u.gym_id, u.name, u.branch, u.expires_on
+            "SELECT u.id, u.username AS gym_id, u.name, u.branch, u.expires_on
              FROM users u
-             WHERE u.is_suspended = 0 AND u.expires_on IS NOT NULL AND u.expires_on BETWEEN ? AND ?
+             WHERE $expiringWhere
              ORDER BY u.expires_on ASC LIMIT 6",
             "ss",
             [$today, $week]
@@ -293,10 +320,8 @@
             "expired"        => $byStatus["expired"],
             "suspended"      => $byStatus["suspended"],
             "noplan"         => $byStatus["noplan"],
-            "expiring_soon"  => count($expiring) ? fetch_count(
-                "SELECT COUNT(*) FROM users WHERE is_suspended = 0 AND expires_on BETWEEN ? AND ?", "ss", [$today, $week]
-            ) : 0,
-            "new_this_month" => fetch_count("SELECT COUNT(*) FROM users WHERE created_at >= ?", "s", [$month]),
+            "expiring_soon"  => fetch_count("SELECT COUNT(*) FROM users u WHERE $expiringWhere", "ss", [$today, $week]),
+            "new_this_month" => fetch_count("SELECT COUNT(*) FROM users WHERE role = 'member' AND created_at >= ?", "s", [$month]),
             "workouts"       => fetch_count("SELECT COUNT(*) FROM workout_logs"),
             "branches"       => $branches,
             "expiring"       => $expiring,
@@ -306,14 +331,14 @@
     // GET ?action=list&search=&branch=&status=&sort=&page=&per_page=
     function action_list(): void
     {
-        $where  = ["1 = 1"];
+        $where  = ["u.role = 'member'"];
         $types  = "";
         $params = [];
 
         $search = clean_str($_GET["search"] ?? "");
         if ($search !== "") {
             $like     = "%" . addcslashes($search, "\\%_") . "%";
-            $where[]  = "(u.name LIKE ? OR u.gym_id LIKE ? OR u.email LIKE ?)";
+            $where[]  = "(u.name LIKE ? OR u.username LIKE ? OR u.email LIKE ?)";
             $types   .= "sss";
             array_push($params, $like, $like, $like);
         }
@@ -333,10 +358,10 @@
                 $types   .= "ss";
                 array_push($params, today_ph(), date("Y-m-d", strtotime("+7 days")));
             } elseif (in_array($status, ["active", "expired", "suspended", "noplan"], true)) {
+                // the parameters go in the same order as the ? marks: today's date first, then the status
                 $where[]  = status_sql() . " = ?";
                 $types   .= "ss";
-                array_unshift($params, today_ph());
-                $params[] = $status;
+                array_push($params, today_ph(), $status);
             } else {
                 json_response(false, "Unknown status.", null, 422);
             }
@@ -374,7 +399,8 @@
     }
 
     // POST ?action=create
-    function action_create(): void
+    // The admin form has no password field, so the member gets a one-time password that is shown to the admin once
+    function action_create(int $adminId): void
     {
         require_post();
         $in = json_input();
@@ -382,16 +408,30 @@
         [$errors, $c] = validate_member($in, null);
         if ($errors) fail_validation($errors);
 
-        $gymId = new_gym_id();
-        $stmt = run(
-            "INSERT INTO users (gym_id, name, email, branch, plan, expires_on, is_suspended) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            "ssssssi",
-            [$gymId, $c["name"], $c["email"], $c["branch"], $c["plan"], $c["expires_on"], $c["is_suspended"]]
-        );
-        $newId = (int) $stmt->insert_id;
-        $stmt->close();
+        $gymId    = new_gym_id();
+        $password = temp_password();
+        $hash     = password_hash($password, PASSWORD_DEFAULT);
 
-        json_response(true, "Member added.", member_by_id($newId), 201);
+        // Only the hash of the one-time password is stored
+        try {
+            $stmt = run(
+                "INSERT INTO users (username, name, email, branch, plan, expires_on, is_suspended, `Password`, must_change_password, created_by)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)",
+                "ssssssisi",
+                [$gymId, $c["name"], $c["email"], $c["branch"], $c["plan"], $c["expires_on"], $c["is_suspended"], $hash, $adminId]
+            );
+            $newId = (int) $stmt->insert_id;
+            $stmt->close();
+        } catch (mysqli_sql_exception $e) {
+            if ($e->getCode() === 1062) {
+                fail_validation(["email" => "Another member already uses this email."]);
+            }
+            throw $e;
+        }
+
+        $member = member_by_id($newId);
+        $member["temp_password"] = $password;
+        json_response(true, "Member added.", $member, 201);
     }
 
     // POST ?action=update
@@ -407,7 +447,7 @@
         if ($errors) fail_validation($errors);
 
         $stmt = run(
-            "UPDATE users SET name = ?, email = ?, branch = ?, plan = ?, expires_on = ?, is_suspended = ? WHERE id = ?",
+            "UPDATE users SET name = ?, email = ?, branch = ?, plan = ?, expires_on = ?, is_suspended = ? WHERE id = ? AND role = 'member'",
             "sssssii",
             [$c["name"], $c["email"], $c["branch"], $c["plan"], $c["expires_on"], $c["is_suspended"], $id]
         );
@@ -432,7 +472,7 @@
         $from    = max(today_ph(), (string) ($member["expires_on"] ?? ""));
         $expires = add_period($from, $plan);
 
-        $stmt = run("UPDATE users SET plan = ?, expires_on = ? WHERE id = ?", "ssi", [$plan, $expires, $id]);
+        $stmt = run("UPDATE users SET plan = ?, expires_on = ? WHERE id = ? AND role = 'member'", "ssi", [$plan, $expires, $id]);
         $stmt->close();
 
         json_response(true, "Membership renewed until " . $expires . ".", member_by_id($id));
@@ -448,7 +488,7 @@
         if (!member_by_id($id)) json_response(false, "Member not found.", null, 404);
 
         $flag = !empty($in["suspend"]) ? 1 : 0;
-        $stmt = run("UPDATE users SET is_suspended = ? WHERE id = ?", "ii", [$flag, $id]);
+        $stmt = run("UPDATE users SET is_suspended = ? WHERE id = ? AND role = 'member'", "ii", [$flag, $id]);
         $stmt->close();
 
         json_response(true, $flag ? "Member suspended." : "Member reactivated.", member_by_id($id));
@@ -462,17 +502,14 @@
         require_post();
         $id = get_id(json_input());
 
-        if ($id === MEMBER_ID) {
-            json_response(false, "This is the member the workout log is signed in as. Suspend it instead of deleting it.", null, 409);
-        }
         if (!member_by_id($id)) json_response(false, "Member not found.", null, 404);
 
-        // the member's logs go with them; exercises they created stay, without an owner
+        // the member's workout logs go with them; exercises they created stay, without an owner
         try {
             $db->begin_transaction();
             run("DELETE FROM workout_logs WHERE member_id = ?", "i", [$id])->close();
             run("UPDATE exercises SET created_by = NULL WHERE created_by = ?", "i", [$id])->close();
-            run("DELETE FROM users WHERE id = ?", "i", [$id])->close();
+            run("DELETE FROM users WHERE id = ? AND role = 'member'", "i", [$id])->close();
             $db->commit();
         } catch (mysqli_sql_exception $e) {
             $db->rollback();

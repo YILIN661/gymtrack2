@@ -18,7 +18,7 @@ switch ($action) {
 
     // GET: the signed-in member's profile
     case 'get':
-        $stmt = $db->prepare('SELECT gym_id, name, email, branch, avatar FROM users WHERE id = ?');
+        $stmt = $db->prepare('SELECT username, name, email, branch, avatar FROM users WHERE id = ?');
         $stmt->bind_param('i', $id);
         $stmt->execute();
         $stmt->bind_result($gymId, $name, $email, $branch, $avatar);

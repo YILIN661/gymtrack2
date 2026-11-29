@@ -21,6 +21,11 @@
         return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
     }
 
+    // "Nov 29, 2026, 9:14 PM" from a millisecond timestamp, for "Last updated" and the offline notice
+    function formatTime(ms) {
+        return new Date(ms).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' });
+    }
+
     function button(label, action) {
         const b = el('button', label);
         b.type = 'button';
