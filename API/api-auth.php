@@ -102,19 +102,25 @@ switch ($action) {
         $valid = password_verify($password, $found ? $hash : '$2y$10$.vGA1O9wmRjrwAVXD98HNOgsNpDczlqm3Jq7KnEd1rVAGv3Fykk1a');
 
 
-        // One message for every failure, so nobody can tell whether a gym ID exists
-        if (!$found || !$active || !$valid) {
+        // Wrong ID or password: one message, so nobody can tell whether a gym ID exists
+        if (!$found || !$valid) {
             json_response(false, 'Gym ID or password is incorrect. Both are case-sensitive.', null, 401);
+        }
+
+        // Correct password, but the admin has suspended the account
+        if (!$active) {
+            json_response(false, 'This account has been suspended. Please contact your gym.', ['reason' => 'suspended'], 403);
         }
 
 
         login_user((int) $id, $role, $remember);
         json_response(true, 'Logged in.', [
-            'id'     => $gymId,
-            'name'   => $name,
-            'email'  => $email,
-            'branch' => $branch,
-            'role'   => $role,
+            'id'       => $gymId,
+            'name'     => $name,
+            'email'    => $email,
+            'branch'   => $branch,
+            'role'     => $role,
+            'redirect' => $role === 'admin' ? 'admin.html' : 'index.html',   // page to open after login
         ]);
 
 
@@ -130,9 +136,24 @@ switch ($action) {
         if ($u['state'] !== 'ok') {
             json_response(false, 'Please log in.', ['session' => $u['state']], 401);
         }
+
+        // The header (account.js) shows the photo and name, so send the profile details too
+        $uid  = $u['id'];
+        $stmt = $db->prepare('SELECT username, email, branch, avatar FROM users WHERE id = ?');
+        $stmt->bind_param('i', $uid);
+        $stmt->execute();
+        $stmt->bind_result($gymId, $email, $branch, $avatar);
+        $stmt->fetch();
+        $stmt->close();
+
         json_response(true, 'OK', [
-            'name' => $u['name'],
-            'role' => $u['role'],
+            'id'       => $gymId,
+            'name'     => $u['name'],
+            'email'    => $email,
+            'branch'   => $branch,
+            'role'     => $u['role'],
+            'avatar'   => $avatar,             // a data: URL, or null when there is no photo
+            'redirect' => $u['role'] === 'admin' ? 'admin.html' : 'index.html',
         ]);
 
 
