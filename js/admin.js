@@ -2,6 +2,9 @@
     'use strict';
 
     const API = 'API/api-admin.php';
+    const AUTH_API = 'API/api-auth.php';
+    const LOGIN_PAGE = 'login.html';
+    const MEMBER_HOME = 'index.html';
     const BRANCHES = ['Galle', 'Kurunduwaththa', 'Kottawa', 'Mathara'];
     const STATUSES = [
         ['', 'All statuses'],
@@ -60,10 +63,10 @@
     }
 
     function addPeriod(from, plan) {
-        const [year, month, day] = from.split('-').map(Number);
-        const d = new Date(year, month - 1 + (plan === 'yearly' ? 12 : 1), 1);
-        const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-        d.setDate(Math.min(day, lastDay));   // Jan 31 + 1 month = last day of February
+        const p = from.split('-').map(Number);
+        const d = new Date(p[0], p[1] - 1, p[2]);
+        if (plan === 'yearly') d.setFullYear(d.getFullYear() + 1);
+        else d.setMonth(d.getMonth() + 1);
         return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
     }
 
@@ -86,8 +89,10 @@
 
     // ---------- server ----------
 
-    async function api(action, { method = 'GET', params = {}, body = null } = {}) {
-        const url = new URL(API, window.location.href);
+    // Every reply: { success, message, data, status }. status 0 = the server could not be reached.
+    // Pass url: AUTH_API for the shared login endpoints (me, logout).
+    async function api(action, { method = 'GET', params = {}, body = null, url: endpoint = API } = {}) {
+        const url = new URL(endpoint, window.location.href);
         url.searchParams.set('action', action);
         for (const [key, value] of Object.entries(params)) {
             if (value !== '' && value !== null && value !== undefined) url.searchParams.set(key, value);
@@ -103,61 +108,40 @@
         try {
             response = await fetch(url, options);
         } catch (err) {
-            return { success: false, message: 'Cannot reach the server. Check your connection.', data: null };
+            return { success: false, message: 'Cannot reach the server. Check your connection.', data: null, status: 0 };
         }
 
         let json;
         try {
             json = await response.json();
         } catch (err) {
-            return { success: false, message: 'Unexpected reply from the server.', data: null };
+            return { success: false, message: 'Unexpected reply from the server.', data: null, status: response.status };
         }
+        json.status = response.status;
 
-        if (response.status === 401 && action !== 'login') showGate('Your session ended. Please log in again.');
+        if (response.status === 401) {                  // not logged in, or the session ended
+            const why = json.data && json.data.session;
+            location.replace(LOGIN_PAGE + (why === 'expired' ? '?expired=1' : why === 'disabled' ? '?disabled=1' : ''));
+        } else if (response.status === 403) {           // logged in, but not as an admin
+            location.replace(MEMBER_HOME);
+        }
         return json;
     }
 
-    // ---------- gate / app ----------
-
-    function showGate(message) {
-        document.querySelectorAll('dialog[open]').forEach((d) => d.close());
-        $('app').hidden = true;
-        $('gate').hidden = false;
-        $('login-msg').textContent = message || '';
-        $('passcode').value = '';
-        $('passcode').focus();
-    }
+    // ---------- app ----------
 
     function showApp() {
-        $('gate').hidden = true;
         $('app').hidden = false;
         refreshAll();
     }
 
-    $('login-form').addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const username = $('username').value.trim();
-        const passcode = $('passcode').value;
-        $('login-msg').textContent = '';
-        if (!username || !passcode) { $('login-msg').textContent = 'Enter your username and password.'; return; }
-
-        const btn = $('login-button');
-        btn.disabled = true;
-        const result = await api('login', { method: 'POST', body: { username, passcode } });   // field names must match the PHP
-        btn.disabled = false;
-
-        if (!result.success) {
-            $('login-msg').textContent = result.message;
-            $('passcode').select();
-            return;
-        }
-        showApp();
-    });
-
     $('logout').addEventListener('click', async () => {
-        await api('logout', { method: 'POST' });
-        showGate('');
+        await api('logout', { method: 'POST', url: AUTH_API });
+        location.replace(LOGIN_PAGE);
     });
+
+    // Back button after logging out: reload so the check runs again
+    window.addEventListener('pageshow', (event) => { if (event.persisted) location.reload(); });
 
     // ---------- summary ----------
 
@@ -433,7 +417,13 @@
 
         modal.close();
         if (!editing) state.page = 1;
-        setNotice(editing ? 'Member updated.' : 'Member added with gym ID ' + result.data.gym_id + '.', 'success');
+        setNotice(
+            editing
+                ? 'Member updated.'
+                : 'Member added. Gym ID ' + result.data.gym_id + ', temporary password ' + result.data.temp_password +
+                  '. Give these to the member now; the password is not shown again.',
+            'success'
+        );
         await refreshAll();
     });
 
@@ -531,29 +521,12 @@
         const id = Number(clicked.dataset.id);
         let member = state.rows.get(id);
         if (!member) {
-            // not on this page of the table: search every page of expiring members
-            let page = 1;
-            let totalPages = 1;
-            do {
-                const result = await api('list', { params: { status: 'expiring', per_page: 50, page } });
-                if (!result.success) {
-                    showSoonError(result.message);
-                    return;
-                }
-                member = result.data.rows.find((m) => Number(m.id) === id);
-                totalPages = result.data.total_pages;
-                page++;
-            } while (!member && page <= totalPages);
+            // not on this page of the table: fetch it by its name from the list endpoint
+            const result = await api('list', { params: { per_page: 50, status: 'expiring' } });
+            member = result.success ? result.data.rows.find((m) => m.id === id) : null;
         }
-
         if (member) openRenew(member);
-        else showSoonError('Could not find that member. Refresh the page and try again.');
     });
-
-    function showSoonError(message) {
-        setNotice(message, 'error');
-        $('notice').scrollIntoView({ block: 'center' });
-    }
 
     $('pagination').addEventListener('click', (event) => {
         const clicked = event.target.closest('button[data-page]');
@@ -572,9 +545,19 @@
         fillSelect($('f-status'), STATUSES);
         fillSelect($('f-sort'), SORTS);
 
-        const result = await api('session');
-        if (result.success && result.data && result.data.admin) showApp();
-        else showGate(result.success ? '' : result.message);
+        // Who is logged in? The shared login page (login.html) starts the session.
+        const result = await api('me', { url: AUTH_API });
+
+        if (result.success && result.data && result.data.role === 'admin') {
+            showApp();
+        } else if (result.success) {
+            location.replace(MEMBER_HOME);              // a member opened the admin page
+        } else if (result.status === 0) {
+            $('app').hidden = false;                    // offline: show the page with a message
+            setNotice(result.message, 'error');
+        } else {
+            location.replace(LOGIN_PAGE);               // 401 / 403 already redirected; this is a fallback
+        }
     }
 
     init();
