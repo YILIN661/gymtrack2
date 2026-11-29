@@ -11,27 +11,7 @@
 </head>
 <body class="adminpage">
 
-    <!-- Login gate: shown until an admin is signed in -->
-    <main class="gate" id="gate">
-        <div class="gate-card">
-            <a class="logo" href="index.html" aria-label="Invincible Fitness home"><img class="logo-img" src="images/logo.png" alt="" width="75" height="65"><span class="logo-text">INVINCIBLE<br><small>FITNESS</small></span></a>
-            <h1>Admin</h1>
-            <p>Sign in with your admin account to manage members, memberships and workouts.</p>
-            <form id="login-form" novalidate>
-                <div class="msg" id="login-msg" role="alert"></div>
-                <label>Username
-                    <input id="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="admin">
-                </label>
-                <label>Password
-                    <input id="passcode" type="password" autocomplete="current-password">
-                </label>
-                <button class="pill-button" id="login-button" type="submit">Log in</button>
-            </form>
-            <a class="back-link" href="index.html">&larr; Back to the website</a>
-        </div>
-    </main>
-
-    <!-- Dashboard: shown after login -->
+    <!-- Dashboard: hidden until admin.js confirms an admin is logged in (login happens on login.html) -->
     <div id="app" hidden>
 
         <header class="site-nav">
