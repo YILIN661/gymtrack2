@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_VERSION = 'gymtrack-v1';
+const CACHE_VERSION = 'gymtrack-v3';
 const BASE = self.registration.scope;
 
 const PRECACHE = [
@@ -10,8 +10,9 @@ const PRECACHE = [
     'offline.html',
     'css/offline.css',
     'css/workout.css',
+    'css/profile.css?v=2',
     'manifest.json',
-    'css/style.css',
+    'css/style.css?v=2',
     'js/idb.js',
     'js/pwa.js',
     'js/sync.js',
