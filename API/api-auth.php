@@ -79,8 +79,8 @@ switch ($action) {
 
 
         try {
-            $stmt = $db->prepare('INSERT INTO users (username, name, email, branch, password_hash) VALUES (?, ?, ?, ?, ?)');
-            $stmt->bind_param('sssss', $gymId, $name, $email, $branch, $hash);
+            $stmt = $db->prepare('INSERT INTO users (username, gym_id, name, email, branch, password_hash) VALUES (?, ?, ?, ?, ?, ?)');
+            $stmt->bind_param('ssssss', $gymId, $gymId, $name, $email, $branch, $hash);
             $stmt->execute();
             $stmt->close();
         } catch (mysqli_sql_exception $e) {
@@ -120,11 +120,15 @@ switch ($action) {
 
 
         // Unknown IDs are checked against a dummy hash so the response time is the same
-        $valid = password_verify($password, $found ? $hash : '$2y$10$.vGA1O9wmRjrwAVXD98HNOgsNpDczlqm3Jq7KnEd1rVAGv3Fykk1a');
+        $hasPassword = $found && is_string($hash) && $hash !== '';
+        $valid = password_verify(
+            $password,
+            $hasPassword ? $hash : '$2y$10$.vGA1O9wmRjrwAVXD98HNOgsNpDczlqm3Jq7KnEd1rVAGv3Fykk1a'
+        );
 
 
         // Wrong ID or password: one message, so nobody can tell whether a gym ID exists
-        if (!$found || !$valid) {
+        if (!$hasPassword || !$valid) {
             json_response(false, 'Gym ID or password is incorrect. Both are case-sensitive.', null, 401);
         }
 
