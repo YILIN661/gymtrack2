@@ -79,7 +79,7 @@ switch ($action) {
 
 
         try {
-            $stmt = $db->prepare('INSERT INTO users (username, gym_id, name, email, branch, password_hash) VALUES (?, ?, ?, ?, ?, ?)');
+            $stmt = $db->prepare("INSERT INTO users (username, gym_id, role, name, email, branch, password_hash) VALUES (?, ?, 'member', ?, ?, ?, ?)");
             $stmt->bind_param('ssssss', $gymId, $gymId, $name, $email, $branch, $hash);
             $stmt->execute();
             $stmt->close();
