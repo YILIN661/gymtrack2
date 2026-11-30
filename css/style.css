@@ -1015,6 +1015,43 @@ p {
     filter: brightness(0.96);
 }
 
+.account .account-chip {
+    gap: 10px;
+    padding: 5px 12px 5px 5px;
+    background: var(--glass);
+    color: var(--text);
+    border-color: var(--glass-line);
+    font: 500 15px var(--font);
+}
+
+.account .account-chip:hover {
+    border-color: var(--accent-line);
+    box-shadow: 0 8px 24px -12px rgba(232, 255, 90, 0.5);
+}
+
+.account .avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    overflow: hidden;
+    background: var(--accent);
+    color: var(--ink);
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.account .avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.account-name { white-space: nowrap; }
+
 /* Plans */
 .plans-grid {
     max-width: 920px;
