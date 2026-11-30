@@ -1,6 +1,6 @@
 -- Gym Tracker database
 -- Import this file in phpMyAdmin (Import tab) or: mysql -u root < gymtrack.sql
--- WARNING: it drops and recreates the three tables below, so rows already in them are lost.
+-- WARNING: it drops and recreates the four tables below, so rows already in them are lost.
 
 CREATE DATABASE IF NOT EXISTS `gym_tracker` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `gym_tracker`;
@@ -8,6 +8,7 @@ USE `gym_tracker`;
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS `plan_records`;
 DROP TABLE IF EXISTS `workout_logs`;
 DROP TABLE IF EXISTS `exercises`;
 DROP TABLE IF EXISTS `user_passwords`;
@@ -41,6 +42,25 @@ CREATE TABLE `users` (
   KEY `idx_users_branch` (`branch`),
   KEY `idx_users_expires_on` (`expires_on`),
   CONSTRAINT `fk_users_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- plan_records: one row each time a member joins a plan (the plan history on the profile page)
+-- users.plan and users.expires_on hold the current membership that the admin page shows
+CREATE TABLE `plan_records` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `ref` varchar(20) NOT NULL,
+  `member_id` int NOT NULL,
+  `plan` enum('monthly','yearly') NOT NULL,
+  `amount` decimal(10,2) NOT NULL,
+  `method` varchar(30) NOT NULL,
+  `start_date` date NOT NULL,
+  `expires_on` date NOT NULL,
+  `cancelled_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_plan_ref` (`ref`),
+  KEY `idx_plan_member` (`member_id`,`created_at`),
+  CONSTRAINT `fk_plan_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `exercises` (

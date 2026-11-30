@@ -2,21 +2,18 @@
    Logged out (or no account): plan summary with "Create account" and
            "I already have an account" (both go to the login / register page).
    Logged in: the form to avail the plan (gym ID, payment method, start date),
-           saved as a record, then a confirmation with a reference number.
-   Login state is read from the session the login page writes
-   (key 'if_auth_session' in localStorage or sessionStorage) every time the modal opens.
-   Accounts and records live in this browser only (localStorage), like the
-   login page. A real site would send the record to a server. */
+           saved on the server, then a confirmation with a reference number.
+   Who is logged in comes from the PHP session (api-profile.php) every time the modal opens.
+   Joining is saved by api-plans.php: it records the plan and sets the member's plan and
+   end date, which the admin page shows. */
 (function () {
     'use strict';
 
     var modal = document.getElementById('plan-modal');
     if (!modal || typeof modal.showModal !== 'function') return;   // links fall back to the register page
 
-    var MEMBERS = 'if_auth_members';
-    var SESSION = 'if_auth_session';
-    var PLANS = 'if_auth_plans';
-    var ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var PROFILE_API = 'API/api-profile.php';   // adjust if your folder differs
+    var PLANS_API = 'API/api-plans.php';
 
     var $ = function (selector) { return modal.querySelector(selector); };
     var title = $('#plan-modal-title');
@@ -27,10 +24,6 @@
     var plan = null;
 
     /* ---------- helpers ---------- */
-
-    function readJSON(key, fallback) {
-        try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
-    }
 
     function pad(n) { return n < 10 ? '0' + n : String(n); }
     function ymd(date) { return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()); }
@@ -49,24 +42,21 @@
         return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
     }
 
-    function newRef() {
-        var bytes = crypto.getRandomValues(new Uint8Array(6));
-        return 'PL-' + Array.prototype.map.call(bytes, function (b) { return ALPHABET[b % ALPHABET.length]; }).join('');
+    function callApi(url, body) {
+        var options = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
+        return fetch(url, options)
+            .then(function (res) { return res.json(); })
+            .catch(function () { return { success: false, message: 'Could not reach the server. Please try again.' }; });
     }
 
-    // case-sensitive: the ID must match exactly
-    function memberExists(id) {
-        return Object.prototype.hasOwnProperty.call(readJSON(MEMBERS, {}), id);
-    }
-
-    // the signed-in gym ID, or '' when logged out (a session for an account that no longer exists counts as logged out)
+    // the signed-in gym ID from the server session, or '' when logged out
     function signedInId() {
-        try {
-            var raw = localStorage.getItem(SESSION) || sessionStorage.getItem(SESSION);
-            var id = raw ? (JSON.parse(raw).id || '') : '';
-            return id && memberExists(id) ? id : '';
-        } catch (e) { return ''; }
+        return callApi(PROFILE_API + '?action=get').then(function (result) {
+            return result.success && result.data ? (result.data.gym_id || '') : '';
+        });
     }
+
+    // "Rs. 5,000 / month" style text already comes from the server; this only formats a date for the summary
 
 
     /* ---------- views ---------- */
@@ -104,23 +94,23 @@
         fields.date.max = inOneYear();
         fields.date.value = todayStr();
 
-        var id = signedInId();
-        fields.id.value = id;
-        fields.id.readOnly = Boolean(id);
-        $('#av-as').textContent = id;
+        signedInId().then(function (id) {
+            if (modal.open) return;   // a second click while the first was still loading
 
-        show(id ? 'form' : 'choose');   // logged in: straight to the requirements
-        modal.showModal();
-        (id ? fields.method : $('.modal-actions .btn')).focus();   // focus only works once the dialog is open
+            fields.id.value = id;
+            fields.id.readOnly = Boolean(id);
+            $('#av-as').textContent = id;
+
+            show(id ? 'form' : 'choose');   // logged in: straight to the requirements
+            modal.showModal();
+            (id ? fields.method : $('.modal-actions .btn')).focus();   // focus only works once the dialog is open
+        });
     }
 
     /* ---------- validation ---------- */
 
     var rules = {
-        'av-id': function (v) {
-            if (!v.trim()) return 'Enter your gym ID.';
-            return memberExists(v.trim()) ? '' : 'We can\u2019t find that gym ID. Gym IDs are case-sensitive.';
-        },
+        'av-id': function (v) { return v.trim() ? '' : 'Log in to join a plan.'; },
         'av-method': function (v) { return v ? '' : 'Choose how you are paying.'; },
         'av-date': function (v) {
             if (!validDate(v)) return 'Choose the date you want to start.';
@@ -164,38 +154,37 @@
         var failed = inputs.filter(function (input) { input.dataset.touched = '1'; return !check(input); });
         if (failed.length) { failed[0].focus(); return; }
 
-        var record = {
-            ref: newRef(),
-            gymId: fields.id.value.trim(),
-            plan: plan.name,
-            amount: plan.amount,
+        var submit = views.form.querySelector('button[type="submit"]');
+        if (submit) submit.disabled = true;   // one click, one record
+
+        callApi(PLANS_API + '?action=join', {
+            plan: plan.name.toLowerCase(),
             method: fields.method.value,
-            startDate: fields.date.value,
-            recordedAt: new Date().toISOString()
-        };
+            start_date: fields.date.value
+        }).then(function (result) {
+            if (submit) submit.disabled = false;
 
-        try {
-            var records = readJSON(PLANS, []);
-            records.push(record);
-            localStorage.setItem(PLANS, JSON.stringify(records));
-        } catch (e) {
-            message.textContent = 'We couldn\u2019t save this on your device. Please try again.';
-            return;
-        }
+            if (!result.success) {
+                var errors = (result.data && result.data.errors) || {};
+                message.textContent = errors.start_date || errors.method || errors.plan || result.message || 'Something went wrong. Please try again.';
+                return;
+            }
 
-        $('#plan-ref').textContent = record.ref;
-        var summary = $('#plan-summary');
-        summary.replaceChildren();
-        [['Gym ID', record.gymId], ['Plan', record.plan], ['Amount', record.amount], ['Payment', record.method], ['Starts', prettyDate(record.startDate)]].forEach(function (row) {
-            var wrap = document.createElement('div');
-            var dt = document.createElement('dt');
-            var dd = document.createElement('dd');
-            dt.textContent = row[0];
-            dd.textContent = row[1];
-            wrap.append(dt, dd);
-            summary.append(wrap);
+            var record = result.data;
+            $('#plan-ref').textContent = record.ref;
+            var summary = $('#plan-summary');
+            summary.replaceChildren();
+            [['Gym ID', fields.id.value.trim()], ['Plan', record.plan], ['Amount', record.amount], ['Payment', record.method], ['Starts', prettyDate(record.startDate)], ['Ends', prettyDate(record.expiresOn)]].forEach(function (row) {
+                var wrap = document.createElement('div');
+                var dt = document.createElement('dt');
+                var dd = document.createElement('dd');
+                dt.textContent = row[0];
+                dd.textContent = row[1];
+                wrap.append(dt, dd);
+                summary.append(wrap);
+            });
+
+            show('done');
         });
-
-        show('done');
     });
 })();

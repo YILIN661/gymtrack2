@@ -6,6 +6,13 @@
 
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
+// Private folders are never served (the Apache version of this rule is in .htaccess)
+if (preg_match('~^/(includes|database|sql)(/|$)~', $uri)) {
+    http_response_code(404);
+    echo 'Not found';
+    return true;
+}
+
 // API route mappings
 $apiRoutes = [
     '/api/items'   => 'API/api-items.php',
