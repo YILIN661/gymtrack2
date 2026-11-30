@@ -354,10 +354,10 @@
         $hash     = password_hash($password, PASSWORD_DEFAULT);
 
         $stmt = run(
-            "INSERT INTO users (username, name, email, branch, password_hash, plan, expires_on, is_active)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            "sssssssi",
-            [$gymId, $c["name"], $c["email"], $c["branch"], $hash, $c["plan"], $c["expires_on"], $c["is_active"]]
+            "INSERT INTO users (username, gym_id, name, email, branch, password_hash, plan, expires_on, is_active)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "ssssssssi",
+            [$gymId, $gymId, $c["name"], $c["email"], $c["branch"], $hash, $c["plan"], $c["expires_on"], $c["is_active"]]
         );
         $newId = (int) $stmt->insert_id;
         $stmt->close();
