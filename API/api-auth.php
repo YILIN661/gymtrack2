@@ -138,7 +138,9 @@ switch ($action) {
         }
 
 
-        login_user((int) $id, $role, $remember);
+        if (!login_user((int) $id, $role, $remember)) {
+            json_response(false, 'The account is already logged in', null, 409);
+        }
         json_response(true, 'Logged in.', [
             'id'       => $gymId,
             'name'     => $name,
