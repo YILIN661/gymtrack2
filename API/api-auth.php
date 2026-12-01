@@ -145,7 +145,7 @@ switch ($action) {
             'email'    => $email,
             'branch'   => $branch,
             'role'     => $role,
-            'redirect' => $role === 'admin' ? 'admin.html' : 'profile.html',   // page to open after login
+            'redirect' => $role === 'admin' ? 'admin.html' : 'index.html',  // page to open after login
         ]);
 
 
@@ -178,7 +178,9 @@ switch ($action) {
             'branch'   => $branch,
             'role'     => $u['role'],
             'avatar'   => $avatar,             // a data: URL, or null when there is no photo
-            'redirect' => $u['role'] === 'admin' ? 'admin.html' : 'profile.html',
+
+            'redirect' => $u['role'] === 'admin' ? 'admin.html' : 'index.html',
+
         ]);
 
 

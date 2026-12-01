@@ -47,7 +47,7 @@
     }
 
     async function run() {
-        const summary = { synced: 0, failed: [], remaining: 0, offline: false, skipped: false };
+        const summary = { synced: 0, failed: [], remaining: 0, offline: false, skipped: false, loggedOut: false };
         if (running) { summary.skipped = true; return summary; }
         if (!navigator.onLine) { summary.offline = true; return summary; }
 
@@ -67,6 +67,9 @@
                 }
 
                 if (result.offline) { summary.offline = true; break; }
+                // Session ended while offline (or wrong account type): keep every workout queued
+                // and stop. They are sent after the person logs in again.
+                if (result.status === 401 || result.status === 403) { summary.loggedOut = true; break; }
                 if (!result.success && (!result.status || result.status >= 500)) break;
 
                 if (result.success) {
