@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Partner site — GymTrack Gear of the Day demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Big+Shoulders+Display:wght@800;900&display=swap">
+  <style>
+    :root {
+      --bg: #000;
+      --card: #0e0e0e;
+      --line: #222;
+      --text: #fff;
+      --muted: #a8a8a8;
+      --accent: #e8ff5a;
+      --ink: #0a0a0a;
+      --font: Barlow, system-ui, sans-serif;
+      --display: "Big Shoulders Display", Impact, "Arial Narrow", sans-serif;
+      --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font: 17px/1.6 var(--font);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 28px clamp(20px, 5vw, 60px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .logo {
+      font-weight: 800;
+      letter-spacing: 2px;
+      line-height: 1.1;
+    }
+
+    .logo small {
+      display: block;
+      font-size: .62em;
+      letter-spacing: .32em;
+      color: var(--accent);
+    }
+
+    .nav-note {
+      font-size: .85rem;
+      color: var(--muted);
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: clamp(40px, 6vw, 80px) clamp(20px, 5vw, 60px);
+    }
+
+    .tag {
+      text-transform: uppercase;
+      letter-spacing: .2em;
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font: 900 clamp(2.6rem, 1.2rem + 5vw, 4.6rem)/1 var(--display);
+      text-transform: uppercase;
+      letter-spacing: -.01em;
+      margin-bottom: 18px;
+    }
+
+    .accent {
+      color: var(--accent);
+    }
+
+    .lead {
+      max-width: 56ch;
+      color: var(--muted);
+      font-size: clamp(1.05rem, 1rem + .4vw, 1.3rem);
+      line-height: 1.5;
+      margin-bottom: 28px;
+    }
+
+    #gt-status {
+      display: block;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--muted);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      font: 600 1rem/1.4 var(--font);
+      color: var(--text);
+    }
+
+    #gt-status ul {
+      margin: 10px 0 0;
+      padding-left: 20px;
+      list-style: disc;
+    }
+
+    #gt-status li {
+      font: 400 .95rem/1.5 var(--font) !important;
+      color: var(--muted);
+    }
+
+    #gt-status.ok {
+      border-left-color: var(--accent);
+    }
+
+    #gt-status.ok::before {
+      content: "";
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-right: 10px;
+      box-shadow: 0 0 10px rgba(232, 255, 90, .6);
+    }
+
+    #gt-status.warn {
+      border-left-color: #ffb84d;
+    }
+
+    #gt-status.bad {
+      border-left-color: #ff6b6b;
+      background: #140b0b;
+    }
+
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 28px;
+      color: var(--muted);
+      font-size: .9rem;
+      cursor: pointer;
+    }
+
+    .toggle input {
+      accent-color: var(--accent);
+      width: 18px;
+      height: 18px;
+    }
+
+    .after {
+      margin-top: 36px;
+      color: var(--muted);
+      font-size: .95rem;
+    }
+  </style>
+</head>
+
+<body>
+  <header class="nav">
+    <a class="logo" href="#">INVINCIBLE<small>FITNESS</small></a>
+  </header>
+
+  <main>
+    <p class="tag">Partner site</p>
+    <h1>Train <span class="accent">smart</span></h1>
+    <div id="gt-status" class="wait" role="status">Checking the GymTrack widget…</div>
+
+    <script>
+      (function () {
+        var box = document.getElementById('gt-status');
+        function show(kind, title, tips) {
+          box.className = kind;
+          box.textContent = title;
+          if (tips && tips.length) {
+            var ul = document.createElement('ul');
+            tips.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+            box.appendChild(ul);
+          }
+        }
+        var widgetScript = function () { return document.getElementById('gt-widget-script'); };
+
+        window.gtScriptFailed = function () {
+          var el = widgetScript();
+          var tips = ['The browser tried to load: ' + (el ? el.src : '(unknown)'),
+            'Is your server running (WAMP green, or php -S localhost:8000 router.php)?',
+            'Does that address open in a new tab? If not, the src in this page is wrong.'];
+          if (location.protocol === 'file:') tips.unshift('This page was opened as a file:// address. Open it through http:// instead (see README → Try it).');
+          show('bad', '✗ The widget script did not load, so nothing can appear below.', tips);
+        };
+
+        document.addEventListener('gymtrack:loaded', function (e) {
+          show('ok', 'Widget loaded and the API answered (' + e.detail.total + ' items in the rotation).');
+        });
+        document.addEventListener('gymtrack:error', function (e) {
+          show('bad', '✗ The widget loaded, but the API request failed: ' + e.detail.message, [
+            'Wrong API key, or database not imported?',
+            'If the message mentions CORS or "reach the server": add this page’s origin to $allowedOrigins in API/api-items.php.',
+            'Opened from file://? The API can’t accept that; use http://localhost:3000 (npm run demo).'
+          ]);
+        });
+
+        window.addEventListener('load', function () {
+          if (!window.customElements.get('gymtrack-pick')) window.gtScriptFailed();
+          else if (box.className === 'wait') show('ok', 'Widget script loaded. Waiting for the API…');
+        });
+
+        if (location.protocol === 'file:') {
+          show('warn', '⚠ This page was opened from a file:// address. The widget may load, but the API will reject it.',
+            ['Serve it over HTTP instead, e.g. run  npm run demo  and open http://localhost:3000/demo.html']);
+        }
+      })();
+    </script>
+
+    <script id="gt-widget-script" src="http://localhost:8000/widget/gymtrack-pick.js"
+      data-api-key="external-app-key-123" onerror="gtScriptFailed()"></script>
+  </main>
+</body>
+
+</html>
