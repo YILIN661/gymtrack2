@@ -105,6 +105,19 @@ function start_session(): void
 function destroy_session(): void
 {
     start_session();
+    global $db;
+    if (!empty($_SESSION['user_id']) && is_string($_SESSION['account_session_token'] ?? null)) {
+        $stmt = $db->prepare(
+            'UPDATE users
+             SET active_session_token = NULL, active_session_login_at = NULL, active_session_last_activity = NULL
+             WHERE id = ? AND active_session_token = ?'
+        );
+        $userId = (int) $_SESSION['user_id'];
+        $token = $_SESSION['account_session_token'];
+        $stmt->bind_param('is', $userId, $token);
+        $stmt->execute();
+        $stmt->close();
+    }
     $_SESSION = [];
     $p = session_get_cookie_params();
     setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
@@ -112,11 +125,70 @@ function destroy_session(): void
 }
  
 // Called once, right after the password is verified
-function login_user(int $id, string $role, bool $remember = false): void
+function login_user(int $id, string $role, bool $remember = false): bool
 {
+    global $db;
     start_session();
+
+    $currentToken = $_SESSION['account_session_token'] ?? null;
+    $newToken = bin2hex(random_bytes(32));
+    $now = time();
+
+    $db->begin_transaction();
+    try {
+        $stmt = $db->prepare(
+            'SELECT active_session_token, active_session_login_at, active_session_last_activity
+             FROM users WHERE id = ? FOR UPDATE'
+        );
+        $stmt->bind_param('i', $id);
+        $stmt->execute();
+        $stmt->bind_result($activeToken, $loginAt, $lastActivity);
+        $found = $stmt->fetch();
+        $stmt->close();
+
+        if (!$found) {
+            $db->rollback();
+            return false;
+        }
+
+        $hasActiveSession = is_string($activeToken)
+            && $activeToken !== ''
+            && $loginAt !== null
+            && $lastActivity !== null
+            && $now - (int) $loginAt <= SESSION_MAX_SECONDS
+            && $now - (int) $lastActivity <= SESSION_IDLE_SECONDS;
+        $ownsActiveSession = $hasActiveSession
+            && is_string($currentToken)
+            && hash_equals($activeToken, $currentToken);
+
+        if ($hasActiveSession && !$ownsActiveSession) {
+            $db->rollback();
+            return false;
+        }
+
+        $token = $ownsActiveSession ? $currentToken : $newToken;
+        $stmt = $db->prepare(
+            'UPDATE users
+             SET active_session_token = ?, active_session_login_at = ?, active_session_last_activity = ?
+             WHERE id = ?'
+        );
+        $stmt->bind_param('siii', $token, $now, $now, $id);
+        $stmt->execute();
+        $stmt->close();
+        $db->commit();
+    } catch (Throwable $e) {
+        $db->rollback();
+        throw $e;
+    }
+
     session_regenerate_id(true);                  // new session ID at login blocks session fixation
-    $_SESSION = ['user_id' => $id, 'role' => $role, 'login_at' => time(), 'last_activity' => time()];
+    $_SESSION = [
+        'user_id' => $id,
+        'role' => $role,
+        'account_session_token' => $token,
+        'login_at' => $now,
+        'last_activity' => $now,
+    ];
  
     if ($remember) {                              // "Keep me logged in": cookie survives closing the browser
         $p = session_get_cookie_params();
@@ -129,6 +201,7 @@ function login_user(int $id, string $role, bool $remember = false): void
             'samesite' => $p['samesite'],
         ]);
     }
+    return true;
 }
  
 // 'none' (not logged in), 'expired' (timed out) or 'ok'
@@ -156,18 +229,57 @@ function session_user(): array
     if ($state !== 'ok') return ['state' => $state];
  
     $id = (int) $_SESSION['user_id'];
-    $stmt = $db->prepare('SELECT name, role, is_active FROM users WHERE id = ?');
-    $stmt->bind_param('i', $id);
-    $stmt->execute();
-    $stmt->bind_result($name, $role, $active);
-    $found = $stmt->fetch();
-    $stmt->close();
- 
-    if (!$found) {                                // deleted after login
-        destroy_session();
-        return ['state' => 'none'];
+    $token = $_SESSION['account_session_token'] ?? '';
+    $now = time();
+
+    $db->begin_transaction();
+    try {
+        $stmt = $db->prepare(
+            'SELECT name, role, is_active, active_session_token, active_session_login_at, active_session_last_activity
+             FROM users WHERE id = ? FOR UPDATE'
+        );
+        $stmt->bind_param('i', $id);
+        $stmt->execute();
+        $stmt->bind_result($name, $role, $active, $activeToken, $loginAt, $lastActivity);
+        $found = $stmt->fetch();
+        $stmt->close();
+
+        if (!$found) {
+            $db->commit();
+            destroy_session();
+            return ['state' => 'none'];
+        }
+
+        $ownsSession = is_string($token)
+            && $token !== ''
+            && is_string($activeToken)
+            && hash_equals($activeToken, $token)
+            && $loginAt !== null
+            && $lastActivity !== null
+            && $now - (int) $loginAt <= SESSION_MAX_SECONDS
+            && $now - (int) $lastActivity <= SESSION_IDLE_SECONDS;
+
+        if (!$ownsSession) {
+            $db->commit();
+            destroy_session();
+            return ['state' => 'none'];
+        }
+
+        $stmt = $db->prepare(
+            'UPDATE users SET active_session_last_activity = ?
+             WHERE id = ? AND active_session_token = ?'
+        );
+        $stmt->bind_param('iis', $now, $id, $token);
+        $stmt->execute();
+        $stmt->close();
+        $db->commit();
+    } catch (Throwable $e) {
+        $db->rollback();
+        throw $e;
     }
+
     if (!$active) {                               // suspended after login: every request says so until reactivated
+        session_write_close();
         return ['state' => 'disabled'];
     }
     session_write_close();                        // release the session lock so parallel requests do not wait
