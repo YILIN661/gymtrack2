@@ -6,7 +6,8 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 error_reporting(E_ALL);
  
-const DEBUG = true;                     // set to false before submission
+require_once __DIR__ . '/env.php';
+define('DEBUG', env_bool('DEBUG', false));   // true shows error details in API replies: keep it false on the server
  
 const SESSION_IDLE_SECONDS = 3600;      // log out after 1 hour with no requests
 const SESSION_MAX_SECONDS  = 43200;     // log out 12 hours after login, whatever the activity

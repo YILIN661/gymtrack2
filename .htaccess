@@ -1,0 +1,10 @@
+# Clean API URLs: /api/items and /api/items/5 are served by API/api-items.php
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^api/items(/.*)?$ API/api-items.php$1 [L,QSA]
+</IfModule>
+
+# Never hand out a .env or .htaccess file, even if a .env ends up in this folder by mistake
+<FilesMatch "^\.(env|ht)">
+    Require all denied
+</FilesMatch>
