@@ -1,7 +1,7 @@
 /* profile.html: member details, current plan, plan history, photo upload.
    Details and the profile photo come from the database through api-profile.php.
    Photos are cropped to a square, shrunk to 256px and sent to the server.
-   The current plan, plan history and cancelling come from the database through api-plans.php. */
+   Plans are still kept in this browser (localStorage) until they get their own table. */
    (function () {
     'use strict';
 
@@ -11,7 +11,7 @@
     var SESSION = 'if_auth_session';
     var me = null;                              // filled in from the server
 
-    var PLANS_API = 'API/api-plans.php';
+    var PLANS = 'if_auth_plans';
     var TYPES = ['image/jpeg', 'image/png', 'image/webp'];
     var MAX_BYTES = 8 * 1024 * 1024;
     var $ = function (id) { return document.getElementById(id); };
@@ -35,6 +35,10 @@
         me = result.data;
         start();
     });
+
+    function readJSON(key, fallback) {
+        try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
+    }
 
     function prettyDate(s) {
         var p = s.split('-').map(Number);
@@ -76,25 +80,11 @@
     var cancelModal = $('cancel-modal');
     var target = null;   // the plan shown on the "Current plan" card
 
-    var plansData = { membership: { plan: null, amount: null, expires_on: null }, records: [] };
-
     function isActive(record) { return record.status !== 'cancelled'; }
 
-    function myPlans() { return plansData.records; }   // newest first, as the server sends them
-
-    function loadPlans() {
-        return api(PLANS_API + '?action=list').then(function (result) {
-            if (result.success && result.data) plansData = result.data;
-            renderPlans();
-        });
-    }
-
-    // "Rs. 5,000 / month · started 29 Nov 2026 · ends 29 Dec 2026"
-    function planMeta(record) {
-        var parts = [record.amount];
-        if (record.startDate) parts.push((record.startDate > todayStr() ? 'starts ' : 'started ') + prettyDate(record.startDate));
-        if (plansData.membership.expires_on) parts.push('ends ' + prettyDate(plansData.membership.expires_on));
-        return parts.join(' \u00b7 ');
+    function myPlans() {
+        return readJSON(PLANS, []).filter(function (r) { return r.gymId === me.gym_id; })
+            .sort(function (a, b) { return a.recordedAt < b.recordedAt ? 1 : -1; });
     }
 
     function dayOf(iso) {
@@ -109,11 +99,7 @@
 
         now.textContent = '';
         now.className = 'plan-now';
-        // the admin page reads the membership, so the card follows it: no plan there means no plan here
-        var membership = plansData.membership;
-        target = membership.plan
-            ? (active[0] || { plan: membership.plan, amount: membership.amount, startDate: null, ref: null })
-            : null;
+        target = active[0] || null;
 
         if (target) {
             var cancel = el('button', 'btn btn-cancel', 'Cancel plan');
@@ -122,7 +108,7 @@
             now.append(
                 el('p', 'plan-label', 'Current plan'),
                 el('h2', 'plan-name', target.plan),
-                el('p', 'plan-meta', planMeta(target)),
+                el('p', 'plan-meta', target.amount + ' \u00b7 ' + (target.startDate > todayStr() ? 'starts ' : 'started ') + prettyDate(target.startDate)),
                 cancel
             );
         } else {
@@ -149,22 +135,22 @@
         $('history-empty').hidden = mine.length > 0;
     }
 
-    // resolves to true once the server has cancelled the plan and the card has been redrawn
     function cancelPlan() {
-        return api(PLANS_API + '?action=cancel', {}).then(function (result) {
-            if (!result.success) return false;
-            return loadPlans().then(function () { return true; });
-        });
+        var records = readJSON(PLANS, []);
+        var record = records.filter(function (r) { return target && r.ref === target.ref; })[0];
+        if (!record) return false;
+        record.status = 'cancelled';
+        record.cancelledAt = new Date().toISOString();
+        try { localStorage.setItem(PLANS, JSON.stringify(records)); } catch (e) { return false; }
+        return true;
     }
 
     function openCancel() {
         if (!target) return;
         var question = 'Cancel your ' + target.plan + ' plan?';
-        var detail = target.plan + ' \u00b7 ' + target.amount + '. Your membership will end now and be marked as cancelled in your records. You can join again whenever you like.';
+        var detail = target.plan + ' \u00b7 ' + target.amount + '. It will be marked as cancelled in your records. You can join again whenever you like.';
         if (typeof cancelModal.showModal !== 'function') {   // very old browsers: plain confirm box
-            if (window.confirm(question + '\n\n' + detail)) {
-                cancelPlan().then(function (ok) { if (ok) now.focus(); });
-            }
+            if (window.confirm(question + '\n\n' + detail) && cancelPlan()) { renderPlans(); now.focus(); }
             return;
         }
         $('cancel-title').textContent = question;
@@ -174,23 +160,19 @@
     }
 
     $('cancel-confirm').addEventListener('click', function () {
-        var confirmButton = $('cancel-confirm');
-        confirmButton.disabled = true;   // one click, one request
-        cancelPlan().then(function (ok) {
-            confirmButton.disabled = false;
-            if (!ok) {
-                $('cancel-msg').textContent = 'We couldn\u2019t cancel your plan. Please try again.';
-                return;
-            }
-            cancelModal.close();
-            now.focus();   // the button that opened the dialog is gone, so keep focus on the card
-        });
+        if (!cancelPlan()) {
+            $('cancel-msg').textContent = 'We couldn\u2019t save this on your device. Please try again.';
+            return;
+        }
+        cancelModal.close();
+        renderPlans();
+        now.focus();   // the button that opened the dialog is gone, so keep focus on the card
     });
 
     cancelModal.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', function () { cancelModal.close(); }); });
     cancelModal.addEventListener('click', function (event) { if (event.target === cancelModal) cancelModal.close(); });
 
-    loadPlans();
+    renderPlans();
 
     /* ---------- photo upload ---------- */
 

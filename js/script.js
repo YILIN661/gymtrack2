@@ -167,7 +167,6 @@ const benefits = [
 ];
 
 function renderBenefits() {
-    if (!document.getElementById("benefits")) return;   // only index.html has this section
     document.getElementById("benefits").replaceChildren(...benefits.map(([title, text]) =>
         el("div", { class: "benefit" },
             el("span", { class: "benefit-icon" }, "✓"),
@@ -214,7 +213,6 @@ const reviews = [
 ];
 
 function renderReviews() {
-    if (!document.getElementById("review-track")) return;   // only index.html has this section
     document.getElementById("review-track").replaceChildren(...reviews.map(([name, stars]) =>
         el("article", { class: "review" },
             el("h3", {}, name),
@@ -224,7 +222,6 @@ function renderReviews() {
 
 function setupCarousel() {
     const track = document.getElementById("review-track");
-    if (!track) return;   // only index.html has the reviews carousel
     const step = () => track.firstElementChild.offsetWidth + 24;
     document.getElementById("prev").addEventListener("click", () => track.scrollBy({ left: -step(), behavior: "smooth" }));
     document.getElementById("next").addEventListener("click", () => track.scrollBy({ left: step(), behavior: "smooth" }));

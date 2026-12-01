@@ -21,11 +21,6 @@
         return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
     }
 
-    // "Nov 29, 2026, 9:14 PM" from a millisecond timestamp, for "Last updated" and the offline notice
-    function formatTime(ms) {
-        return new Date(ms).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' });
-    }
-
     function button(label, action) {
         const b = el('button', label);
         b.type = 'button';
@@ -99,7 +94,8 @@
         return ex.description ? group + ' — ' + ex.description : group;
     }
 
-     async function api(action, { method = 'GET', params = {}, body = null } = {}) {
+         // Every reply: { success, message, data }. offline: true means the server could not be reached.
+    async function api(action, { method = 'GET', params = {}, body = null } = {}) {
         if (!navigator.onLine) {
             return { success: false, message: 'No connection to the server.', data: null, offline: true, reason: 'offline' };
         }
@@ -112,7 +108,7 @@
             }
         }
 
-        const options = { method, headers: {} };
+        const options = { method, headers: {}, credentials: 'same-origin' };   // credentials sends the login cookie
         if (method !== 'GET') {
             options.headers['Content-Type'] = 'application/json';
             options.body = JSON.stringify(body || {});
@@ -125,13 +121,21 @@
             return { success: false, message: 'No connection to the server.', data: null, offline: true, reason: navigator.onLine ? 'server' : 'offline' };
         }
 
+        let json;
         try {
-            return await response.json();
+            json = await response.json();
         } catch (err) {
             return { success: false, message: 'Unexpected reply from the server.', data: null };
         }
-    }
 
+        if (response.status === 401) {                  // not logged in, expired, or suspended
+            const why = json.data && json.data.session;
+            location.replace('login.html' + (why === 'expired' ? '?expired=1' : why === 'disabled' ? '?disabled=1' : ''));
+        } else if (response.status === 403) {           // logged in, but as an admin
+            location.replace('admin.html');
+        }
+        return json;
+    }
     async function cacheSet(key, value) {
         try { await GymDB.setCache(key, value); } catch (e) { /* cache optional */ }
     }

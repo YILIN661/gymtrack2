@@ -162,9 +162,12 @@ function session_user(): array
     $found = $stmt->fetch();
     $stmt->close();
  
-    if (!$found || !$active) {                    // deleted or deactivated after login
+    if (!$found) {                                // deleted after login
         destroy_session();
         return ['state' => 'none'];
+    }
+    if (!$active) {                               // suspended after login: every request says so until reactivated
+        return ['state' => 'disabled'];
     }
     session_write_close();                        // release the session lock so parallel requests do not wait
     return ['state' => 'ok', 'id' => $id, 'name' => $name, 'role' => $role];
@@ -176,7 +179,10 @@ function require_login(?string $role = 'member'): int
 {
     $u = session_user();
     if ($u['state'] !== 'ok') {
-        $msg = $u['state'] === 'expired' ? 'Your session expired. Please log in again.' : 'Please log in.';
+        $msg = [
+            'expired'  => 'Your session expired. Please log in again.',
+            'disabled' => 'This account has been suspended. Please contact your gym.',
+        ][$u['state']] ?? 'Please log in.';
         json_response(false, $msg, ['session' => $u['state']], 401);
     }
     if ($role !== null && $u['role'] !== $role) {
@@ -190,7 +196,8 @@ function guard_page(string $role): array
 {
     $u = session_user();
     if ($u['state'] !== 'ok' || $u['role'] !== $role) {
-        header('Location: login.html' . ($u['state'] === 'expired' ? '?expired=1' : ''));
+        $why = $u['state'] === 'expired' ? '?expired=1' : ($u['state'] === 'disabled' ? '?disabled=1' : '');
+        header('Location: login.html' . $why);
         exit;
     }
     return $u;

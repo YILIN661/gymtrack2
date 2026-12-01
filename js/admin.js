@@ -2,7 +2,11 @@
     'use strict';
 
     const API = 'API/api-admin.php';
-    const BRANCHES = ['Galle', 'Kurunduwaththa', 'Kottawa', 'Mathara'];
+    const AUTH_API = 'API/api-auth.php';
+    const LOGIN_PAGE = 'login.html';
+    const MEMBER_HOME = 'index.html';
+    let BRANCHES = [];                  // active branch names, loaded from the server
+    let branchRows = [];                // every branch: { id, name, is_active, members }
     const STATUSES = [
         ['', 'All statuses'],
         ['active', 'Active'],
@@ -60,10 +64,10 @@
     }
 
     function addPeriod(from, plan) {
-        const [year, month, day] = from.split('-').map(Number);
-        const d = new Date(year, month - 1 + (plan === 'yearly' ? 12 : 1), 1);
-        const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-        d.setDate(Math.min(day, lastDay));   // Jan 31 + 1 month = last day of February
+        const p = from.split('-').map(Number);
+        const d = new Date(p[0], p[1] - 1, p[2]);
+        if (plan === 'yearly') d.setFullYear(d.getFullYear() + 1);
+        else d.setMonth(d.getMonth() + 1);
         return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
     }
 
@@ -86,8 +90,10 @@
 
     // ---------- server ----------
 
-    async function api(action, { method = 'GET', params = {}, body = null } = {}) {
-        const url = new URL(API, window.location.href);
+    // Every reply: { success, message, data, status }. status 0 = the server could not be reached.
+    // Pass url: AUTH_API for the shared login endpoints (me, logout).
+    async function api(action, { method = 'GET', params = {}, body = null, url: endpoint = API } = {}) {
+        const url = new URL(endpoint, window.location.href);
         url.searchParams.set('action', action);
         for (const [key, value] of Object.entries(params)) {
             if (value !== '' && value !== null && value !== undefined) url.searchParams.set(key, value);
@@ -103,61 +109,40 @@
         try {
             response = await fetch(url, options);
         } catch (err) {
-            return { success: false, message: 'Cannot reach the server. Check your connection.', data: null };
+            return { success: false, message: 'Cannot reach the server. Check your connection.', data: null, status: 0 };
         }
 
         let json;
         try {
             json = await response.json();
         } catch (err) {
-            return { success: false, message: 'Unexpected reply from the server.', data: null };
+            return { success: false, message: 'Unexpected reply from the server.', data: null, status: response.status };
         }
+        json.status = response.status;
 
-        if (response.status === 401 && action !== 'login') showGate('Your session ended. Please log in again.');
+        if (response.status === 401) {                  // not logged in, or the session ended
+            const why = json.data && json.data.session;
+            location.replace(LOGIN_PAGE + (why === 'expired' ? '?expired=1' : why === 'disabled' ? '?disabled=1' : ''));
+        } else if (response.status === 403) {           // logged in, but not as an admin
+            location.replace(MEMBER_HOME);
+        }
         return json;
     }
 
-    // ---------- gate / app ----------
-
-    function showGate(message) {
-        document.querySelectorAll('dialog[open]').forEach((d) => d.close());
-        $('app').hidden = true;
-        $('gate').hidden = false;
-        $('login-msg').textContent = message || '';
-        $('passcode').value = '';
-        $('passcode').focus();
-    }
+    // ---------- app ----------
 
     function showApp() {
-        $('gate').hidden = true;
         $('app').hidden = false;
         refreshAll();
     }
 
-    $('login-form').addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const username = $('username').value.trim();
-        const passcode = $('passcode').value;
-        $('login-msg').textContent = '';
-        if (!username || !passcode) { $('login-msg').textContent = 'Enter your username and password.'; return; }
-
-        const btn = $('login-button');
-        btn.disabled = true;
-        const result = await api('login', { method: 'POST', body: { username, passcode } });   // field names must match the PHP
-        btn.disabled = false;
-
-        if (!result.success) {
-            $('login-msg').textContent = result.message;
-            $('passcode').select();
-            return;
-        }
-        showApp();
-    });
-
     $('logout').addEventListener('click', async () => {
-        await api('logout', { method: 'POST' });
-        showGate('');
+        await api('logout', { method: 'POST', url: AUTH_API });
+        location.replace(LOGIN_PAGE);
     });
+
+    // Back button after logging out: reload so the check runs again
+    window.addEventListener('pageshow', (event) => { if (event.persisted) location.reload(); });
 
     // ---------- summary ----------
 
@@ -174,7 +159,7 @@
         $('stat-workouts').textContent = d.workouts;
 
         const max = Math.max(1, ...Object.values(d.branches));
-        $('branch-bars').replaceChildren(...BRANCHES.map((name) => {
+        $('branch-bars').replaceChildren(...Object.keys(d.branches).map((name) => {
             const count = d.branches[name] || 0;
             const fill = el('span', '', 'bar-fill');
             fill.style.width = (count / max * 100) + '%';
@@ -314,7 +299,7 @@
     }
 
     function refreshAll() {
-        return Promise.all([loadSummary(), loadMembers()]);
+        return Promise.all([loadBranches(), loadSummary(), loadMembers()]);
     }
 
     function onFilterChange() {
@@ -360,7 +345,9 @@
         form.reset();
         clearFormErrors();
 
-        $('m-branch').replaceChildren(new Option('Choose a branch', ''), ...BRANCHES.map((b) => new Option(b, b)));
+        // a member can keep a branch that was hidden after they joined
+        const names = member && member.branch && !BRANCHES.includes(member.branch) ? [...BRANCHES, member.branch] : BRANCHES;
+        $('m-branch').replaceChildren(new Option('Choose a branch', ''), ...names.map((b) => new Option(b, b)));
         $('member-title').textContent = member ? 'Edit member' : 'Add member';
         $('member-save').textContent = member ? 'Save changes' : 'Save member';
 
@@ -433,7 +420,13 @@
 
         modal.close();
         if (!editing) state.page = 1;
-        setNotice(editing ? 'Member updated.' : 'Member added with gym ID ' + result.data.gym_id + '. One-time password: ' + result.data.temp_password + ' (shown once, give it to the member).', 'success');
+        setNotice(
+            editing
+                ? 'Member updated.'
+                : 'Member added. Gym ID ' + result.data.gym_id + ', temporary password ' + result.data.temp_password +
+                  '. Give these to the member now; the password is not shown again.',
+            'success'
+        );
         await refreshAll();
     });
 
@@ -502,6 +495,75 @@
         if (result.success) await refreshAll();
     }
 
+    // ---------- branches ----------
+
+    function setBranchNotice(text, kind) {
+        const box = $('branch-notice');
+        box.textContent = text || '';
+        box.className = 'notice' + (text && kind ? ' ' + kind : '');
+    }
+
+    function renderBranchFilter() {
+        const select = $('f-branch');
+        const keep = select.value;
+        const names = branchRows.filter((b) => b.is_active || b.members > 0).map((b) => b.name);
+        fillSelect(select, [['', 'All branches'], ...names.map((n) => [n, n])]);
+        if (names.includes(keep)) select.value = keep;
+    }
+
+    function renderBranchList() {
+        $('branch-list').replaceChildren(...branchRows.map((b) => {
+            const li = document.createElement('li');
+            const who = el('div', '', 'who');
+            const count = b.members + ' member' + (b.members === 1 ? '' : 's');
+            who.append(el('strong', b.name), el('span', count + (b.is_active ? '' : ' · hidden from registration')));
+            const remove = button('Remove', 'branch-remove');
+            remove.dataset.id = b.id;
+            remove.disabled = !b.is_active && b.members > 0;      // already hidden, and still has members
+            li.append(who, remove);
+            return li;
+        }));
+        $('branch-empty').hidden = branchRows.length > 0;
+    }
+
+    async function loadBranches() {
+        const result = await api('branches');
+        if (!result.success) return;
+        branchRows = result.data.branches;
+        BRANCHES = branchRows.filter((b) => b.is_active).map((b) => b.name);
+        renderBranchFilter();
+        renderBranchList();
+    }
+
+    $('branch-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const name = $('branch-name').value.trim();
+        if (name.length < 2) { setBranchNotice('Enter the branch name.', 'error'); return; }
+
+        const result = await api('branch_add', { method: 'POST', body: { name } });
+        setBranchNotice(result.message, result.success ? 'success' : 'error');
+        if (!result.success) return;
+        $('branch-name').value = '';
+        await refreshAll();
+    });
+
+    $('branch-list').addEventListener('click', async (event) => {
+        const clicked = event.target.closest('button[data-action="branch-remove"]');
+        if (!clicked || clicked.disabled) return;
+        const branch = branchRows.find((b) => b.id === Number(clicked.dataset.id));
+        if (!branch) return;
+
+        const question = branch.members > 0
+            ? '"' + branch.name + '" has ' + branch.members + ' member' + (branch.members === 1 ? '' : 's') +
+              '. It will be hidden from registration, and their records stay unchanged. Continue?'
+            : 'Remove "' + branch.name + '"?';
+        if (!window.confirm(question)) return;
+
+        const result = await api('branch_remove', { method: 'POST', body: { id: branch.id } });
+        setBranchNotice(result.message, result.success ? 'success' : 'error');
+        if (result.success) await refreshAll();
+    });
+
     // ---------- events ----------
 
     document.querySelectorAll('dialog').forEach((dialog) => {
@@ -531,29 +593,12 @@
         const id = Number(clicked.dataset.id);
         let member = state.rows.get(id);
         if (!member) {
-            // not on this page of the table: search every page of expiring members
-            let page = 1;
-            let totalPages = 1;
-            do {
-                const result = await api('list', { params: { status: 'expiring', per_page: 50, page } });
-                if (!result.success) {
-                    showSoonError(result.message);
-                    return;
-                }
-                member = result.data.rows.find((m) => Number(m.id) === id);
-                totalPages = result.data.total_pages;
-                page++;
-            } while (!member && page <= totalPages);
+            // not on this page of the table: fetch it by its name from the list endpoint
+            const result = await api('list', { params: { per_page: 50, status: 'expiring' } });
+            member = result.success ? result.data.rows.find((m) => m.id === id) : null;
         }
-
         if (member) openRenew(member);
-        else showSoonError('Could not find that member. Refresh the page and try again.');
     });
-
-    function showSoonError(message) {
-        setNotice(message, 'error');
-        $('notice').scrollIntoView({ block: 'center' });
-    }
 
     $('pagination').addEventListener('click', (event) => {
         const clicked = event.target.closest('button[data-page]');
@@ -568,13 +613,23 @@
     // ---------- start ----------
 
     async function init() {
-        fillSelect($('f-branch'), [['', 'All branches'], ...BRANCHES.map((b) => [b, b])]);
+        fillSelect($('f-branch'), [['', 'All branches']]);      // the branches arrive from the server
         fillSelect($('f-status'), STATUSES);
         fillSelect($('f-sort'), SORTS);
 
-        const result = await api('session');
-        if (result.success && result.data && result.data.admin) showApp();
-        else showGate(result.success ? '' : result.message);
+        // Who is logged in? The shared login page (login.html) starts the session.
+        const result = await api('me', { url: AUTH_API });
+
+        if (result.success && result.data && result.data.role === 'admin') {
+            showApp();
+        } else if (result.success) {
+            location.replace(MEMBER_HOME);              // a member opened the admin page
+        } else if (result.status === 0) {
+            $('app').hidden = false;                    // offline: show the page with a message
+            setNotice(result.message, 'error');
+        } else {
+            location.replace(LOGIN_PAGE);               // 401 / 403 already redirected; this is a fallback
+        }
     }
 
     init();

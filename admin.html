@@ -11,27 +11,7 @@
 </head>
 <body class="adminpage">
 
-    <!-- Login gate: shown until an admin is signed in -->
-    <main class="gate" id="gate">
-        <div class="gate-card">
-            <a class="logo" href="index.html" aria-label="Invincible Fitness home"><img class="logo-img" src="images/logo.png" alt="" width="75" height="65"><span class="logo-text">INVINCIBLE<br><small>FITNESS</small></span></a>
-            <h1>Admin</h1>
-            <p>Sign in with your admin account to manage members, memberships and workouts.</p>
-            <form id="login-form" novalidate>
-                <div class="msg" id="login-msg" role="alert"></div>
-                <label>Username
-                    <input id="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="admin">
-                </label>
-                <label>Password
-                    <input id="passcode" type="password" autocomplete="current-password">
-                </label>
-                <button class="pill-button" id="login-button" type="submit">Log in</button>
-            </form>
-            <a class="back-link" href="index.html">&larr; Back to the website</a>
-        </div>
-    </main>
-
-    <!-- Dashboard: shown after login -->
+    <!-- Dashboard: hidden until admin.js confirms an admin is logged in (login happens on login.html) -->
     <div id="app" hidden>
 
         <header class="site-nav">
@@ -39,6 +19,7 @@
             <nav class="nav-links">
                 <a class="active" href="#overview">Overview</a>
                 <a href="#members">Members</a>
+                <a href="#branches">Branches</a>
                 <a href="index.html">Website</a>
             </nav>
             <button class="pill-button small ghost" id="logout" type="button">Log out</button>
@@ -92,6 +73,20 @@
                     <ul class="soon" id="soon-list"></ul>
                     <p class="muted-note" id="soon-empty" hidden>Nobody&rsquo;s plan ends in the next 7 days.</p>
                 </div>
+            </section>
+
+            <section class="panel" id="branches">
+                <h2>Branches</h2>
+                <p class="muted-note">New members choose one of these when they register.</p>
+                <div class="notice" id="branch-notice" role="status"></div>
+                <form id="branch-form" class="branch-form" novalidate>
+                    <label>New branch
+                        <input id="branch-name" type="text" maxlength="100" autocomplete="off" placeholder="e.g. Colombo">
+                    </label>
+                    <button class="pill-button small" type="submit">Add branch</button>
+                </form>
+                <ul class="soon" id="branch-list"></ul>
+                <p class="muted-note" id="branch-empty" hidden>No branches yet. Add one so members can register.</p>
             </section>
 
             <section class="panel" id="members">

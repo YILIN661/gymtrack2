@@ -2,9 +2,7 @@
     'use strict';
 
     const API = 'API/api-auth.php';
-    const HOME = 'profile.html';          // where members land after logging in
-    const MEMBERS = 'if_auth_members';    // same storage keys account.js reads
-    const SESSION = 'if_auth_session';
+    const DEFAULT_HOME = 'profile.html';  // used only if the server sends no redirect
     const $ = (sel) => document.querySelector(sel);
 
     /* ---------- backend ---------- */
@@ -21,22 +19,6 @@
             if (json && typeof json.success === 'boolean') return json;
         } catch { /* network error or non-JSON reply */ }
         return { success: false, message: 'Could not reach the server. Please try again.', data: null };
-    }
-
-    /* ---------- browser session (read by account.js and profile.js) ---------- */
-
-    function saveSession(d, remember) {
-        let members = {};
-        try { members = JSON.parse(localStorage.getItem(MEMBERS)) || {}; } catch { /* start fresh */ }
-
-        // merge, so a saved avatar isn't wiped
-        members[d.id] = Object.assign({}, members[d.id], { name: d.name, email: d.email, branch: d.branch });
-        localStorage.setItem(MEMBERS, JSON.stringify(members));
-
-        // clear both first: account.js checks localStorage before sessionStorage
-        localStorage.removeItem(SESSION);
-        sessionStorage.removeItem(SESSION);
-        (remember ? localStorage : sessionStorage).setItem(SESSION, JSON.stringify({ id: d.id }));
     }
 
     /* ---------- validation (instant feedback; the server checks again) ---------- */
@@ -187,9 +169,10 @@
             return;
         }
 
-        saveSession(result.data, $('#remember').checked);
-        setMessage(message, 'success', `Welcome back, ${result.data.name.split(' ')[0]}. Taking you to your profile…`);
-        setTimeout(() => location.replace(HOME), 700);
+        // The server says where this account goes: admin.html for admins, index.html for members
+        const target = result.data.redirect || DEFAULT_HOME;
+        setMessage(message, 'success', `Welcome back, ${result.data.name.split(' ')[0]}. Taking you home…`);
+        setTimeout(() => location.replace(target), 700);
     });
 
     /* ---------- register ---------- */
@@ -247,7 +230,29 @@
         $('#copy-id').textContent = 'Copy ID';
     });
 
+    /* ---------- branches (set by the admin) ---------- */
+
+    async function loadBranches() {
+        try {
+            const res = await fetch(`${API}?action=branches`, { credentials: 'same-origin' });
+            const json = await res.json();
+            if (!json || !json.success) return;
+            const select = $('#reg-branch');
+            const placeholder = [...select.options].find((o) => o.value === '') || new Option('Choose your home branch', '');
+            select.replaceChildren(placeholder, ...json.data.branches.map((b) => new Option(b, b)));
+        } catch { /* keep whatever the page already lists */ }
+    }
+
     /* ---------- start ---------- */
 
+    // Sent back here by another page: say why
+    const params = new URLSearchParams(location.search);
+    if (params.has('disabled')) {
+        setMessage($('#login-msg'), 'error', 'This account has been suspended. Please contact your gym.');
+    } else if (params.has('expired')) {
+        setMessage($('#login-msg'), 'error', 'Your session expired. Please log in again.');
+    }
+
+    loadBranches();
     show(location.hash === '#register' ? 'register' : 'login', false);
 })();

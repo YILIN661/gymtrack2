@@ -1,85 +1,86 @@
 <?php
 /**
- * Items API: the shared API from the activity Appendix
+ * Items API Endpoint
  *
- * GET /api/items         { "team": "...", "items": [ ... ] }
- * GET /api/items/{id}    one record
+ * GET /api/items           - List items with search, sort, pagination
+ * GET /api/items/{id}      - Get single item by ID
  *
- * Query parameters for the list:
- *   ?q=         search in title, description and category
- *   ?sort=      newest (default), oldest, price_asc, price_desc
- *   ?page=      page number, starting at 1
- *   ?per_page=  records per page (default 10, at most 50)
+ * Query Parameters:
+ *   ?q=                    - Search in title, description, category
+ *   ?sort=                 - newest, oldest, price_asc, price_desc
+ *   ?page=                 - Page number (default: 1)
+ *   ?per_page=             - Items per page (default: 10, max: 50)
  *
- * Every record: id, title, description, category, price (number),
- *               image (full link), created_at, link (the record's page on this site)
- *
- * Every request needs the X-API-Key header, and a wrong or missing key gets 401.
- * CORS: any website may call it, which is safe because the API key is still required.
+ * Authentication: X-API-Key header required
+ * CORS: Allows external app origin, handles preflight
  */
 
 require __DIR__ . '/../includes/config.php';
 
-const TEAM_NAME = 'Weslyfe';
-
-// Valid API keys (these move to the .env file in the next step)
+// Valid API keys (in production, store these securely in database)
 const VALID_API_KEYS = [
     'gymtrack-api-key-2026' => 'default',
     'external-app-key-123'  => 'external-app',
 ];
 
 const ITEMS_PER_PAGE_DEFAULT = 10;
-const ITEMS_PER_PAGE_MAX     = 50;
+const ITEMS_PER_PAGE_MAX = 50;
+const EXTERNAL_APP_ORIGIN = 'https://external-app.example.com'; // Replace with actual external app origin
 
-// Replies
-
-// Sends the body as plain JSON, exactly as the Appendix shows it (no wrapper around it)
-function api_response(array $body, int $code = 200): void
-{
-    http_response_code($code);
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-function api_error(string $message, int $code): void
-{
-    api_response(['error' => $message], $code);
-}
-
-// CORS
-
+// ---------------------------------------------------------------
+// CORS Handling
+// ---------------------------------------------------------------
 function handle_cors(): void
 {
-    header('Access-Control-Allow-Origin: *');
-    header('Access-Control-Allow-Methods: GET, OPTIONS');
-    header('Access-Control-Allow-Headers: X-API-Key, Content-Type');
-    header('Access-Control-Max-Age: 86400');
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+    $allowedOrigins = [
+        EXTERNAL_APP_ORIGIN,
+        'http://localhost',
+        'http://localhost:3000',
+        'http://127.0.0.1:3000',
+        'http://localhost:8080',
+    ];
 
-    // The browser asks first (without the key) whether the real request is allowed
+    // Check if origin is allowed
+    $isAllowed = in_array($origin, $allowedOrigins, true);
+
+    if ($isAllowed) {
+        header("Access-Control-Allow-Origin: $origin");
+        header('Access-Control-Allow-Credentials: true');
+    }
+
+    header('Access-Control-Allow-Methods: GET, OPTIONS');
+    header('Access-Control-Allow-Headers: X-API-Key, Content-Type, Authorization');
+    header('Access-Control-Max-Age: 86400'); // 24 hours
+
+    // Handle preflight request
     if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
         http_response_code(204);
         exit;
     }
 }
 
-// API key
-
+// ---------------------------------------------------------------
+// API Key Authentication
+// ---------------------------------------------------------------
 function require_api_key(): string
 {
     $apiKey = $_SERVER['HTTP_X_API_KEY'] ?? '';
 
     if ($apiKey === '') {
-        api_error('Missing X-API-Key header.', 401);
+        json_response(false, 'Missing X-API-Key header.', null, 401);
     }
+
     if (!isset(VALID_API_KEYS[$apiKey])) {
-        api_error('Invalid API key.', 401);
+        json_response(false, 'Invalid API key.', null, 401);
     }
+
     return VALID_API_KEYS[$apiKey];
 }
 
-// Database helpers
-
+// ---------------------------------------------------------------
+// Database Helpers
+// ---------------------------------------------------------------
 function run(string $sql, string $types = "", array $params = []): mysqli_stmt
 {
     global $db;
@@ -117,139 +118,133 @@ function fetch_count(string $sql, string $types = "", array $params = []): int
     return (int) $count;
 }
 
-// Records
-
-// The address of this site, e.g. "https://example.com" or "http://localhost/gymtrack" while testing on WAMP
-function site_base_url(): string
-{
-    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-          || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
-    $host  = $_SERVER['HTTP_HOST'] ?? 'localhost';
-    $path  = (string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
-
-    // the folder the site lives in: "/gymtrack" on WAMP, nothing on a server's web root
-    $folder = preg_match('~^(.*?)/api(?:/|-items\.php)~i', $path, $m) ? $m[1] : '';
-
-    return ($https ? 'https' : 'http') . '://' . $host . $folder;
-}
-
+// ---------------------------------------------------------------
+// Item Serialization
+// ---------------------------------------------------------------
 function serialize_item(array $row): array
 {
-    $base  = site_base_url();
-    $image = trim((string) $row['image']);
-
-    // A full link is used as it is; a file name from the images folder becomes a full link
-    if (!preg_match('~^https?://~i', $image)) {
-        $image = $base . '/images/' . ($image !== '' ? ltrim($image, '/') : 'logo.png');
-    }
+    // Get the base URL for the link field (record's page on our site)
+    $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $baseUrl = "$protocol://$host";
 
     return [
-        'id'          => (string) $row['id'],              // a string, as in the Appendix example
-        'title'       => $row['title'],
+        'id' => (string) $row['id'],  // Must be string per Appendix example
+        'title' => $row['title'],
         'description' => $row['description'],
-        'category'    => $row['category'],
-        'price'       => (float) $row['price'],            // a number
-        'image'       => $image,
-        'created_at'  => $row['created_at'],               // "2026-12-01 09:30:00"
-        'link'        => $base . '/item.php?id=' . $row['id'],
+        'category' => $row['category'],
+        'price' => (float) $row['price'],
+        'image' => $baseUrl . '/images/' . $row['image'],
+        'created_at' => $row['created_at'],  // MySQL DATETIME format: "2026-12-01 09:30:00"
+        'link' => $row['link'] ?: "$baseUrl/item.php?id=" . $row['id'],
     ];
 }
 
+// ---------------------------------------------------------------
 // Actions
+// ---------------------------------------------------------------
 
-// GET /api/items
-function action_list_items(): void
+// GET /api/items or GET /api/items/{id}
+function action_get_items(): void
 {
-    $search  = clean_str($_GET['q'] ?? '');
-    $sort    = clean_str($_GET['sort'] ?? 'newest');
-    $page    = max(1, (int) ($_GET['page'] ?? 1));
-    $perPage = min(ITEMS_PER_PAGE_MAX, max(1, (int) ($_GET['per_page'] ?? ITEMS_PER_PAGE_DEFAULT)));
-    $offset  = ($page - 1) * $perPage;
+    global $db;
 
-    $where  = ['1 = 1'];
-    $types  = '';
+    $pathInfo = $_SERVER['PATH_INFO'] ?? '';
+    $pathParts = array_filter(explode('/', trim($pathInfo, '/')));
+
+    // Check if requesting a single item by ID
+    if (count($pathParts) === 1 && is_numeric($pathParts[0])) {
+        action_get_item((int) $pathParts[0]);
+        return;
+    }
+
+    // List items with query parameters
+    $search = clean_str($_GET['q'] ?? '');
+    $sort = clean_str($_GET['sort'] ?? 'newest');
+    $page = max(1, (int) ($_GET['page'] ?? 1));
+    $perPage = min(ITEMS_PER_PAGE_MAX, max(1, (int) ($_GET['per_page'] ?? ITEMS_PER_PAGE_DEFAULT)));
+    $offset = ($page - 1) * $perPage;
+
+    // Build WHERE clause
+    $where = ['1 = 1'];
+    $types = '';
     $params = [];
 
     if ($search !== '') {
-        $like     = '%' . addcslashes($search, '\\%_') . '%';
-        $where[]  = '(title LIKE ? OR description LIKE ? OR category LIKE ?)';
-        $types   .= 'sss';
+        $like = '%' . addcslashes($search, '\\%_') . '%';
+        $where[] = '(title LIKE ? OR description LIKE ? OR category LIKE ?)';
+        $types .= 'sss';
         array_push($params, $like, $like, $like);
     }
 
-    // Only these sort orders are allowed (the text from the URL never goes into the query)
+    // Validate sort parameter
     $sortOptions = [
-        'newest'    => 'created_at DESC, id DESC',
-        'oldest'    => 'created_at ASC, id ASC',
-        'price_asc' => 'price ASC, id ASC',
-        'price_desc' => 'price DESC, id DESC',
+        'newest'      => 'created_at DESC, id DESC',
+        'oldest'      => 'created_at ASC, id ASC',
+        'price_asc'   => 'price ASC, id ASC',
+        'price_desc'  => 'price DESC, id DESC',
     ];
-    $orderBy  = $sortOptions[$sort] ?? $sortOptions['newest'];
+    $orderBy = $sortOptions[$sort] ?? $sortOptions['newest'];
+
     $whereSql = implode(' AND ', $where);
 
-    $total = fetch_count("SELECT COUNT(*) FROM items WHERE $whereSql", $types, $params);
-    $rows  = fetch_all(
-        "SELECT id, title, description, category, price, image, created_at
+    // Get total count
+    $total = fetch_count(
+        "SELECT COUNT(*) FROM items WHERE $whereSql",
+        $types,
+        $params
+    );
+
+    // Get items
+    $items = fetch_all(
+        "SELECT id, title, description, category, price, image, created_at, link
          FROM items WHERE $whereSql ORDER BY $orderBy LIMIT ? OFFSET ?",
-        $types . 'ii',
+        $types . "ii",
         array_merge($params, [$perPage, $offset])
     );
 
-    // "team" and "items" are the Appendix fields; the rest tells a page how to build its page buttons
-    api_response([
-        'team'        => TEAM_NAME,
-        'items'       => array_map('serialize_item', $rows),
-        'page'        => $page,
-        'per_page'    => $perPage,
-        'total'       => $total,
+    $itemsData = array_map('serialize_item', $items);
+
+    json_response(true, 'Items loaded.', [
+        'team' => 'Weslyfe', // Team name from project
+        'items' => $itemsData,
+        'page' => $page,
+        'per_page' => $perPage,
+        'total' => $total,
         'total_pages' => max(1, (int) ceil($total / $perPage)),
     ]);
 }
 
-// GET /api/items/{id}
 function action_get_item(int $id): void
 {
-    $row = fetch_one(
-        'SELECT id, title, description, category, price, image, created_at FROM items WHERE id = ?',
-        'i',
+    $item = fetch_one(
+        "SELECT id, title, description, category, price, image, created_at, link
+         FROM items WHERE id = ?",
+        "i",
         [$id]
     );
 
-    if (!$row) {
-        api_error('Item not found.', 404);
+    if (!$item) {
+        json_response(false, 'Item not found.', null, 404);
     }
-    api_response(serialize_item($row));
+
+    json_response(true, 'Item loaded.', ['item' => serialize_item($item)]);
 }
 
-// Whatever follows /api/items in the address: "" for the list, "17" for one record
-function path_after_items(): string
-{
-    $rest = $_SERVER['PATH_INFO'] ?? '';
+// ---------------------------------------------------------------
+// Main Router
+// ---------------------------------------------------------------
 
-    if ($rest === '') {      // a server that does not fill in PATH_INFO: read it from the address
-        $path = (string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
-        if (preg_match('~/(?:api/items|api-items\.php)/(.*)$~i', $path, $m)) {
-            $rest = $m[1];
-        }
-    }
-    return trim($rest, '/');
-}
+// Handle CORS first (includes preflight)
+handle_cors();
 
-// Router
-
-handle_cors();                       // answers the browser's preflight question and stops there
+// Require API key for all requests
 require_api_key();
 
+// Only allow GET requests
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-    api_error('Use GET for this endpoint.', 405);
+    json_response(false, 'Use GET for this endpoint.', null, 405);
 }
 
-$rest = path_after_items();
-
-if ($rest === '') {
-    action_list_items();
-} elseif (ctype_digit($rest)) {
-    action_get_item((int) $rest);
-} else {
-    api_error('Not found.', 404);
-}
+// Route to appropriate action
+action_get_items();
