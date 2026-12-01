@@ -2,7 +2,7 @@
     'use strict';
 
     const API = 'API/api-auth.php';
-    const DEFAULT_HOME = 'profile.html';  // used only if the server sends no redirect
+    const DEFAULT_HOME = 'index.html';  // used only if the server sends no redirect
     const $ = (sel) => document.querySelector(sel);
 
     /* ---------- backend ---------- */
