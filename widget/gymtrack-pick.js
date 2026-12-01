@@ -34,6 +34,8 @@
       '.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--accent);color:var(--ink);font-weight:700;font-size:.9rem;font-family:inherit;text-decoration:none;cursor:pointer}' +
       '.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}' +
       '.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}' +
+      '.msg{margin:0;padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--muted)}' +
+      '.msg .btn{margin-top:12px}' +
       '</style>' +
       '<section class="box">' +
         '<h2 class="label"></h2>' +
@@ -102,14 +104,25 @@
             self.items = items;
             self.index = dayOfYear() % items.length;
             self.show();
+            self.dispatchEvent(new CustomEvent('gymtrack:loaded', { bubbles: true, composed: true, detail: { total: items.length } }));
           })
           .catch(function (err) {
-            self.message(err.message);
+            var network = err instanceof TypeError;
+            self.message(network ? 'Couldn’t reach the GymTrack server.' : err.message, true);
+            self.dispatchEvent(new CustomEvent('gymtrack:error', { bubbles: true, composed: true, detail: { message: err.message } }));
           });
       }
   
-      message(text) {
-        this.root.querySelector('.content').replaceChildren(make('p', 'msg', text));
+      message(text, canRetry) {
+        var self = this;
+        var box = make('p', 'msg', text);
+        if (canRetry) {
+          var retry = make('button', 'btn', 'Try again');
+          retry.addEventListener('click', function () { self.load(); });
+          box.appendChild(make('br'));
+          box.appendChild(retry);
+        }
+        this.root.querySelector('.content').replaceChildren(box);
       }
   
       show() {
@@ -170,5 +183,19 @@
     }
   
     window.customElements.define('gymtrack-pick', GymtrackPick);
+  
+    function mount() {
+      if (document.querySelector('gymtrack-pick')) return;
+      var el = document.createElement('gymtrack-pick');
+      var target = config.target && document.querySelector(config.target);
+      if (target) target.appendChild(el);
+      else if (script && script.parentNode && script.parentNode !== document.head) script.parentNode.insertBefore(el, script.nextSibling);
+      else document.body.appendChild(el);
+    }
+  
+    if (script) {
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+      else mount();
+    }
   })();
   
