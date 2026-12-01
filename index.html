@@ -70,7 +70,7 @@
                     <li>Free weights, machines and cardio</li>
                     <li>Locker rooms</li>
                 </ul>
-                <a class="btn" href="login.html#register" data-join>Join monthly</a>
+                <a class="btn" href="login.html#register" data-join="monthly">Join monthly</a>
             </article>
             <article class="plan plan-yearly">
                 <h3>Yearly</h3>
@@ -81,7 +81,7 @@
                     <li>Two months free compared with monthly</li>
                     <li>One payment, no monthly renewals</li>
                 </ul>
-                <a class="btn" href="login.html#register" data-join>Join yearly</a>
+                <a class="btn" href="login.html#register" data-join="yearly">Join yearly</a>
             </article>
         </div>
     </section>
@@ -160,45 +160,24 @@
                 </div>
             </div>
 
-            <form id="plan-view-form" novalidate hidden>
-                <p class="modal-as">Signed in as <b id="av-as"></b></p>
-                <div class="field">
-                    <label for="av-id">Gym ID</label>
-                    <input id="av-id" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="IF-AB123" aria-describedby="av-id-hint av-id-error">
-                    <p class="field-hint" id="av-id-hint">Taken from your account.</p>
-                    <p class="field-error" id="av-id-error" aria-live="polite"></p>
+            <div id="plan-view-confirm" hidden>
+                <ul class="modal-list" id="plan-confirm-list"></ul>
+                <p class="modal-as">Signed in as <b id="plan-as"></b></p>
+                <p class="modal-note" id="plan-confirm-note"></p>
+                <p class="modal-msg" id="plan-confirm-msg" role="alert"></p>
+                <div class="modal-actions">
+                    <button class="btn" type="button" id="plan-confirm">Confirm</button>
+                    <button class="btn btn-ghost" type="button" id="plan-cancel" data-close>Cancel</button>
                 </div>
-                <div class="field-row">
-                    <div class="field">
-                        <label for="av-method">Payment method</label>
-                        <select id="av-method" aria-describedby="av-method-error">
-                            <option value="">Choose one</option>
-                            <option>Cash at branch</option>
-                            <option>Card</option>
-                            <option>Bank transfer</option>
-                        </select>
-                        <p class="field-error" id="av-method-error" aria-live="polite"></p>
-                    </div>
-                    <div class="field">
-                        <label for="av-amount">Amount</label>
-                        <input id="av-amount" type="text" readonly>
-                        <p class="field-error"></p>
-                    </div>
-                </div>
-                <div class="field">
-                    <label for="av-date">Date of availing</label>
-                    <input id="av-date" type="date" aria-describedby="av-date-error">
-                    <p class="field-error" id="av-date-error" aria-live="polite"></p>
-                </div>
-                <p class="modal-msg" id="av-msg" role="alert"></p>
-                <button class="btn" type="submit">Confirm and record</button>
-            </form>
+            </div>
 
             <div id="plan-view-done" hidden>
-                <p class="modal-note">Your plan is recorded. Keep this reference for your records.</p>
-                <p class="modal-ref" id="plan-ref"></p>
+                <p class="modal-note">Your plan is saved. It now shows on your profile.</p>
                 <dl class="modal-summary" id="plan-summary"></dl>
-                <button class="btn" type="button" data-close>Done</button>
+                <div class="modal-actions">
+                    <a class="btn" href="profile.html">View my profile</a>
+                    <button class="btn btn-ghost" type="button" data-close>Done</button>
+                </div>
             </div>
         </div>
     </dialog>
