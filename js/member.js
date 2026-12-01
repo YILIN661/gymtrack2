@@ -21,6 +21,13 @@
         return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Manila' });
     }
 
+    // 'Dec 1, 2026, 3:04 PM' in Manila time, from a millisecond timestamp
+    function formatTime(ms) {
+        return new Date(ms).toLocaleString('en-PH', {
+            timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'
+        });
+    }
+
     function button(label, action) {
         const b = el('button', label);
         b.type = 'button';
