@@ -1,0 +1,19 @@
+{
+    "name": "gymtrack-pick-widget",
+    "version": "1.0.0",
+    "description": "Embeddable <gymtrack-pick> custom element (Shadow DOM): a daily featured item from the GymTrack API.",
+    "main": "gymtrack-pick.js",
+    "browser": "gymtrack-pick.js",
+    "unpkg": "gymtrack-pick.js",
+    "jsdelivr": "gymtrack-pick.js",
+    "files": [
+      "gymtrack-pick.js",
+      "README.md"
+    ],
+    "scripts": {
+      "check": "node --check gymtrack-pick.js",
+      "demo": "npx --yes http-server . -p 3000 -c-1"
+    },
+    "keywords": ["web-component", "custom-element", "shadow-dom", "widget", "gymtrack"],
+    "license": "MIT"
+}  
