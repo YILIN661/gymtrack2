@@ -32,6 +32,7 @@
       ':host([theme="light"]) .price{color:var(--text)}' +
       '.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:auto;padding-top:10px}' +
       '.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--accent);color:var(--ink);font-weight:700;font-size:.9rem;font-family:inherit;text-decoration:none;cursor:pointer}' +
+      '.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}' +
       '.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}' +
       '</style>' +
       '<section class="box">' +
@@ -112,6 +113,7 @@
       }
   
       show() {
+        var self = this;
         var item = this.items[this.index];
         var link = safeUrl(item.link);
         var image = safeUrl(item.image);
@@ -149,6 +151,15 @@
           more.href = link; more.target = '_blank'; more.rel = 'noopener noreferrer';
           actions.appendChild(more);
         }
+        if (this.items.length > 1) {
+          var next = make('button', 'btn ghost', 'Next pick →');
+          next.type = 'button';
+          next.addEventListener('click', function () {
+            self.index = (self.index + 1) % self.items.length;
+            self.show();
+          });
+          actions.appendChild(next);
+        }
         info.appendChild(actions);
   
         var card = make('div', 'card');
@@ -160,3 +171,4 @@
   
     window.customElements.define('gymtrack-pick', GymtrackPick);
   })();
+  
